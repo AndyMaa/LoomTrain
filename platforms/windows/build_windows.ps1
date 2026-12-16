@@ -20,21 +20,11 @@ if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed with exit code $LASTEXITCOD
 python -m pip install pillow pywebview pyinstaller
 if ($LASTEXITCODE -ne 0) { throw "pip install dependencies failed with exit code $LASTEXITCODE" }
 
-# Generate crisp Windows .ico via Pillow (no external ImageMagick dependency)
-$IconPath = Join-Path $BuildTmp "loomtrain.ico"
-$IconScript = @"
-from PIL import Image, ImageDraw
-size = 256
-img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-draw = ImageDraw.Draw(img)
-draw.rounded_rectangle([12, 12, 244, 244], radius=58, fill=(59, 130, 246, 255))
-draw.rounded_rectangle([18, 18, 238, 238], radius=54, outline=(255, 255, 255, 110), width=4)
-draw.rounded_rectangle([66, 66, 190, 190], radius=34, outline=(255, 255, 255, 245), width=18)
-draw.ellipse([108, 108, 148, 148], fill=(255, 255, 255, 240))
-img.save(r'$IconPath', format='ICO', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
-"@
-python -c $IconScript
-if ($LASTEXITCODE -ne 0) { throw "Icon generation failed with exit code $LASTEXITCODE" }
+# Use the official LoomTrain .ico icon directly (identical to macOS AppIcon.icns)
+$IconPath = Join-Path $ScriptDir "loomtrain.ico"
+if (-not (Test-Path $IconPath)) {
+    throw "Official icon file not found at $IconPath"
+}
 
 $StaticSrc = Join-Path $RootDir "static"
 $ServerSrc = Join-Path $RootDir "server.py"

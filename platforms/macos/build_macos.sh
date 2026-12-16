@@ -22,29 +22,12 @@ cp "$SCRIPT_DIR/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 cp "$ROOT_DIR/server.py" "$APP_BUNDLE/Contents/Resources/backend/server.py"
 cp -R "$ROOT_DIR/static" "$APP_BUNDLE/Contents/Resources/backend/static"
 
-# Generate macOS AppIcon.icns dynamically via Pillow + iconutil
-ICONSET_DIR="$BUILD_DIR/AppIcon.iconset"
-mkdir -p "$ICONSET_DIR"
-python3 - "$ICONSET_DIR" <<'PY'
-import sys
-from pathlib import Path
-from PIL import Image, ImageDraw
-
-out = Path(sys.argv[1])
-base = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-draw = ImageDraw.Draw(base)
-draw.rounded_rectangle([48, 48, 976, 976], radius=232, fill=(59, 130, 246, 255))
-draw.rounded_rectangle([68, 68, 956, 956], radius=216, outline=(255, 255, 255, 115), width=14)
-draw.rounded_rectangle([264, 264, 760, 760], radius=136, outline=(255, 255, 255, 245), width=68)
-draw.ellipse([436, 436, 588, 588], fill=(255, 255, 255, 240))
-
-for size in (16, 32, 128, 256, 512):
-    base.resize((size, size), Image.Resampling.LANCZOS).save(out / f"icon_{size}x{size}.png")
-    base.resize((size * 2, size * 2), Image.Resampling.LANCZOS).save(out / f"icon_{size}x{size}@2x.png")
-PY
-
-if command -v iconutil >/dev/null 2>&1; then
-  iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+# Use the official LoomTrain AppIcon.icns directly (keep icon identical across releases)
+if [ -f "$SCRIPT_DIR/AppIcon.icns" ]; then
+  cp -f "$SCRIPT_DIR/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+else
+  echo "ERROR: Missing $SCRIPT_DIR/AppIcon.icns" >&2
+  exit 1
 fi
 
 if command -v codesign >/dev/null 2>&1; then
