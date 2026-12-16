@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Runtime caches, private credentials & user-generated assets (NEVER commit!)
+studio_brain.json
+studio_state.json
+machine_profile.json
+dataset_dirs.json
+explore_settings.json
+server.log
+*.log
+*.pid
+exports/
+uploads/
+vision_tmp/
+.vision_tmp/
+projects/
+*.safetensors
+*.ckpt
+*.gguf
+*.pt
+*.bin
+*.zip
+
+# Build outputs
+build/
+dist/
+LoomTrain-离线单文件版.html
+LoomTrain.app/
+*.dmg
+*.exe
+*.apk
+*.aab
+
+# Android Gradle build & synced assets
+platforms/android/.gradle/
+platforms/android/build/
+platforms/android/app/build/
+platforms/android/local.properties
+platforms/android/app/src/main/assets/

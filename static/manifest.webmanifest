@@ -1,0 +1,19 @@
+{
+  "name": "LoomTrain Studio",
+  "short_name": "LoomTrain",
+  "description": "Visual adaptive AI model training studio for macOS, Windows & Android",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07080b",
+  "theme_color": "#2d6cff",
+  "icons": [
+    {
+      "src": "/icons/loomtrain-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1481 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>LoomTrain · 可视化模型训练台</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/loomtrain-app.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <!-- Grok / Codex 风格极简磨砂顶栏 -->
+  <header class="topbar">
+    <div class="rail top-inner">
+      <div class="brand" data-tip-title="LoomTrain Studio" data-tip="可视化自适应设计模型训练台 · 从素材清洗到云端步进训练一站闭环" data-tip-side="bottom">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="wordmark metal-text" id="brand-metal-text" data-metal-text="LoomTrain">LoomTrain</span>
+        <span class="metal-badge" id="brand-metal-badge">Studio</span>
+      </div>
+
+      <!-- 居中 WebGL2 Liquid Glass 折射滑动主导航 -->
+      <nav class="seg-tabs liquid-nav" id="main-nav" aria-label="训练阶段">
+        <span class="seg-capsule" id="main-nav-capsule" aria-hidden="true"></span>
+        <button class="seg-btn" data-stage="explore" data-tip-title="00 方向探索与素材搜集" data-tip="没有训练资料或还没定方向？基于开源基座挑选训练方向，或直接与大模型对话自动搜索打包 .zip 训练集存入新建文件夹" data-tip-side="bottom"><span class="step-num">00</span>探索</button>
+        <button class="seg-btn active" data-stage="clean" data-tip-title="01 素材清洗" data-tip="导入本地素材，一键让大模型筛除废图、去重并生成独立触发词" data-tip-side="bottom"><span class="step-num">01</span>清洗</button>
+        <button class="seg-btn" data-stage="models" data-tip-title="02 基座选择" data-tip="从 Hugging Face Hub 实时检索或粘贴任意开源生图/视频基座仓库（FLUX / SDXL / SD3.5 / Qwen-Image / 自定义）" data-tip-side="bottom"><span class="step-num">02</span>基座</button>
+        <button class="seg-btn" data-stage="platform" data-tip-title="03 平台算力" data-tip="选择魔搭 / Colab / Kaggle / AutoDL 等云端 GPU 与拟合倾向" data-tip-side="bottom"><span class="step-num">03</span>算力</button>
+        <button class="seg-btn is-locked" data-stage="train" aria-disabled="true" data-tip-title="04 步进训练 · 需先选择基座" data-tip="请先前往「02 基座」挑选或检索一个 Hugging Face 基座模型，再进入训练阶段" data-tip-side="bottom"><span class="step-num">04</span>训练</button>
+        <button class="seg-btn" data-stage="assets" data-tip-title="05 模型资产" data-tip="查看已打包的清洗数据集与针对你本机硬件的部署方案" data-tip-side="bottom"><span class="step-num">05</span>资产</button>
+      </nav>
+
+      <div class="top-actions">
+        <!-- 紧凑灵动状态胶囊（内嵌 3D ThinkingOrb） -->
+        <div id="dynamic-island" class="island" data-state="idle" role="status" aria-live="polite" data-tip-title="实时引擎状态" data-tip="就绪 · 导入素材即可开始" data-tip-side="bottom">
+          <div class="island-inner">
+            <canvas id="orb-island" class="orb-canvas" data-orb-state="breathing" data-orb-size="16" aria-hidden="true"></canvas>
+            <span class="island-dot" aria-hidden="true" hidden></span>
+            <span class="island-text" id="island-text">就绪</span>
+            <span class="island-meta tabular" id="island-meta"></span>
+          </div>
+        </div>
+
+        <!-- 已接入大模型胶囊（配 Clover BotAvatar） -->
+        <button class="brain-pill" id="btn-open-brain" type="button" data-tip-title="切换接入的大模型 / Harness" data-tip="直接复用你本机已订阅的 Antigravity / Claude / Codex / Gemini / Ollama，无需额外购买 API" data-tip-side="bottom">
+          <span class="bot-slot" aria-hidden="true">
+            <canvas id="topbar-bot-avatar" class="bot-canvas" data-bot-type="clover" data-bot-size="26"></canvas>
+          </span>
+          <span id="topbar-brain-label">接入模型</span>
+          <span class="brain-caret" aria-hidden="true">▾</span>
+        </button>
+
+        <!-- 项目草稿胶囊（可随时保存/恢复多套 LoRA 训练进度，独立于退出临时缓存清理） -->
+        <div class="projects-wrap" id="projects-wrap">
+          <button class="icon-pill projects-pill" id="btn-projects" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="项目草稿"
+            data-tip-title="项目草稿 · 跨天续训管理"
+            data-tip="退出应用会自动清空临时缓存保证干净启动；如需跨天续训或并行管理多套 LoRA，可在此随时保存与一键恢复项目草稿。" data-tip-side="bottom">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2.2h5.5A2.5 2.5 0 0 1 20 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/>
+            </svg>
+            <span class="projects-pill-label" id="projects-pill-label">草稿</span>
+            <span class="projects-badge tabular" id="projects-count-badge" hidden>0</span>
+          </button>
+          <div class="projects-menu" id="projects-menu" role="dialog" aria-label="项目草稿" hidden>
+            <div class="pm-head">
+              <div class="pm-head-copy">
+                <strong id="pm-title">项目草稿</strong>
+                <span id="pm-sub">永久保留 · 不受退出清理影响</span>
+              </div>
+              <button type="button" class="btn primary sm" id="btn-save-project">保存当前</button>
+            </div>
+            <div class="pm-save-row">
+              <input id="project-name-input" type="text" placeholder="项目名称（留空自动按数据集与基座命名）…" autocomplete="off">
+            </div>
+            <div class="pm-list" id="projects-list"></div>
+          </div>
+        </div>
+
+        <!-- 多语言切换液态玻璃胶囊（简 / 繁 / EN / ES / 日 / 한） -->
+        <div class="lang-switcher-wrap" id="lang-switcher-wrap">
+          <button class="icon-pill lang-pill" id="lang-switcher-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="切换界面显示语言"
+            data-tip="切换界面显示语言（简 / 繁 / EN / ES / 日 / 한）" data-tip-side="bottom">
+            <svg class="lang-glyph" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h10"/>
+              <path d="M9 3.5V6"/>
+              <path d="M5.5 6c.9 3.2 2.9 5.9 5.8 7.6"/>
+              <path d="M12.5 6c-.9 3.2-3.2 6.2-7 8"/>
+              <path d="M13.2 20.2l3.8-9.2 3.8 9.2"/>
+              <path d="M14.5 17.4h5"/>
+            </svg>
+            <span class="lang-short" id="lang-short-label">简</span>
+          </button>
+          <div class="lang-menu" id="lang-menu" role="menu" aria-label="界面语言" hidden>
+            <button type="button" class="lang-option active" role="menuitemradio" aria-checked="true" data-lang="zh-CN">
+              <span class="lang-code-tag">简</span>
+              <span class="lang-native">简体中文</span>
+              <span class="lang-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="zh-TW">
+              <span class="lang-code-tag">繁</span>
+              <span class="lang-native">繁體中文</span>
+              <span class="lang-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="en">
+              <span class="lang-code-tag">EN</span>
+              <span class="lang-native">English</span>
+              <span class="lang-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="es">
+              <span class="lang-code-tag">ES</span>
+              <span class="lang-native">Español</span>
+              <span class="lang-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="ja">
+              <span class="lang-code-tag">日</span>
+              <span class="lang-native">日本語</span>
+              <span class="lang-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="ko">
+              <span class="lang-code-tag">한</span>
+              <span class="lang-native">한국어</span>
+              <span class="lang-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 深/浅主题切换 -->
+        <button class="icon-pill" id="theme-toggle" type="button" aria-label="切换暗色或亮色主题" data-tip="切换深空暗色 / 暖白亮色主题" data-tip-side="bottom">
+          <span class="theme-icon" id="theme-icon" aria-hidden="true">☀</span>
+        </button>
+
+        <!-- 紧凑减弱动效开关 -->
+        <button class="icon-pill reduce-button" id="reduce-toggle" type="button" aria-pressed="false" aria-label="切换减弱动效模式" data-tip-title="减弱动效模式" data-tip="开启后关闭所有流光、色散波与 3D 倾转，降级为 150ms 极简淡入淡出" data-tip-side="bottom">
+          <span class="switch-visual" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="rail workspace">
+    <!-- ==================== 阶段 00：方向探索与素材搜集（Codex / Antigravity 对话工作台） ==================== -->
+    <section class="stage" id="stage-explore" data-stage="explore" hidden>
+      <div class="stage-head minimalist-head">
+        <div class="head-title-group">
+          <h1 class="metal-text hero-metal-text" data-metal-text="方向探索">方向探索</h1>
+          <button type="button" class="info-orb" aria-label="查看方向探索与素材自动搜集说明"
+            data-tip-title="零素材起步 · 方向规划与自动搜集打包"
+            data-tip="还没有训练资料或不确定训练方向？先从下方挑选基于开源基座的热门训练方向（如商业设计、UI 图标、产品包装、东方器物等），或直接在底部对话框按 Tab 采纳浅色提示词与所选大模型对话，自动搜集高清无水印参考图并整理打包为 .zip 存入新建文件夹。">?</button>
+        </div>
+
+        <div class="explore-head-right">
+          <div class="export-badge" id="explore-hw-badge"
+            data-tip-title="本机硬件与开源基座适配"
+            data-tip="已根据本机硬件档案智能匹配最适合本地离线部署或云端高速训练的开源基座方向。">
+            <span class="badge-dot ok" aria-hidden="true"></span>
+            <strong class="mono-text" id="explore-hw-label">本机开源基座适配</strong>
+          </div>
+          <button type="button" class="btn ghost sm" id="btn-explore-clear" hidden
+            data-tip="清空当前探索对话记录并重新挑选训练方向">新对话</button>
+        </div>
+      </div>
+
+      <div class="explore-shell">
+        <!-- 硬件智能推荐 + Hugging Face 官方开源模型分类轨道（7 大分类 · 36 个训练方向） -->
+        <div class="explore-directions-panel" id="explore-directions-panel">
+          <div class="explore-cat-bar" id="explore-cat-bar">
+            <div class="explore-cat-rail" id="explore-cat-rail" role="tablist" aria-label="Hugging Face 开源模型方向分类"></div>
+            <div class="explore-cat-meta">
+              <span class="explore-hf-pill mono-text" id="explore-hf-pill"
+                data-tip-title="Hugging Face 开源模型分类"
+                data-tip="结合本机硬件智能筛选，同时按 Hugging Face 官方开源任务模态提供 36 个精选训练方向；点击任意卡片即在下方生成专属浅色提示词。">SMART FIT · 6</span>
+              <button type="button" class="btn-link" id="btn-toggle-explore-dirs" aria-expanded="true"
+                data-tip="收起或展开训练方向推荐卡片">收起方向</button>
+            </div>
+          </div>
+          <div class="explore-dir-grid" id="explore-dir-grid" role="tabpanel"></div>
+        </div>
+
+        <!-- Codex / Antigravity 风格对话流（含实时检索思考轨迹、开源基座推荐与新建文件夹 .zip 结果卡） -->
+        <div class="explore-thread" id="explore-thread" hidden aria-live="polite"></div>
+
+        <!-- Codex / Antigravity 风格对话框（支持浅色提示词 Tab 一键采纳 + 右下角自由切换模型） -->
+        <div class="explore-composer-dock" id="explore-composer-dock">
+          <div class="bb-wrap explore-composer-bb" id="explore-composer-bb" data-bb-size="md" data-bb-palette="colorful" data-bb-active="false">
+            <span class="bb-glow" aria-hidden="true"></span>
+            <span class="bb-border" aria-hidden="true"></span>
+            <div class="surface-card explore-composer-card horizon-host" id="explore-composer-card">
+              <!-- 浅色幽灵提示词叠层 + 真实输入框（按 Tab 键一键填入浅色提示词） -->
+              <div class="explore-editor-wrap">
+                <div class="explore-ghost-layer" id="explore-ghost-layer" aria-hidden="true"></div>
+                <textarea id="explore-input" rows="3" autocomplete="off" spellcheck="false"
+                  aria-label="输入训练方向或让模型自动搜集打包训练资料"></textarea>
+              </div>
+
+              <!-- 底部工具栏：左侧方向/张数胶囊 + Tab 采纳键帽，右下角模型选择器 + 发送按钮 -->
+              <div class="explore-composer-bar">
+                <div class="explore-bar-left">
+                  <button type="button" class="dock-pill explore-dir-pill" id="explore-active-dir-pill"
+                    data-tip-title="当前训练方向"
+                    data-tip="点击上方任意方向卡片可切换浅色提示词，也可直接在输入框自由输入你的专属方向。">
+                    <span class="dock-dot" aria-hidden="true"></span>
+                    <span id="explore-active-dir-label">品牌海报设计</span>
+                  </button>
+
+                  <button type="button" class="dock-pill" id="explore-count-pill"
+                    data-tip-title="搜集整理张数"
+                    data-tip="点击切换每次搜索并整理进新建文件夹 .zip 的精选参考图数量（12 / 18 / 24 张）。">
+                    <span class="tabular" id="explore-count-label">18 张</span>
+                  </button>
+
+                  <button type="button" class="dock-pill explore-save-pill" id="explore-save-dir-pill" aria-haspopup="dialog" aria-expanded="false"
+                    data-tip-title="新建文件夹固定路径"
+                    data-tip="每次搜集整理都会自动在此目录下按「主题_时间戳」新建独立文件夹并打包 .zip；点击可修改固定路径或直接打开目录。">
+                    <svg class="esp-ico" viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2.2 4.4A1.4 1.4 0 0 1 3.6 3h2.8l1.3 1.5h4.7a1.4 1.4 0 0 1 1.4 1.4v5.7A1.4 1.4 0 0 1 12.4 13H3.6a1.4 1.4 0 0 1-1.4-1.4V4.4z"/>
+                    </svg>
+                    <span class="esp-path mono-text" id="explore-save-dir-label">~/Documents/LoomTrain_Datasets</span>
+                    <span class="brain-caret" aria-hidden="true">▾</span>
+                  </button>
+
+                  <button type="button" class="ghost-accept-pill" id="btn-accept-ghost"
+                    data-tip="按下键盘 Tab 键（或点击此处）即可一键采纳框内浅色提示词">
+                    <kbd>Tab</kbd>
+                    <span id="explore-tab-hint">采纳建议提示词</span>
+                  </button>
+                </div>
+
+                <div class="explore-bar-right">
+                  <button type="button" class="explore-model-btn" id="explore-model-btn" aria-haspopup="listbox" aria-expanded="false"
+                    data-tip-title="选择对话与搜集大模型"
+                    data-tip="直接选择本机已接入的订阅 CLI / Ollama / API 模型来规划训练方向并搜集整理 .zip 数据集。">
+                    <span class="em-dot" id="explore-model-dot" aria-hidden="true"></span>
+                    <span class="em-icon h-svg" id="explore-model-icon" aria-hidden="true"></span>
+                    <span class="em-label" id="explore-model-label">接入模型</span>
+                    <span class="brain-caret" aria-hidden="true">▾</span>
+                  </button>
+
+                  <button type="button" class="explore-send-btn" id="btn-explore-send" aria-label="发送并开始搜索整理"
+                    data-tip-title="开始对话或搜集打包（Enter）"
+                    data-tip="让所选模型分析训练方向，或直接全网检索高清无水印参考图、生成触发词标注并打包为 .zip 存入新建文件夹。">
+                    <svg class="send-arrow-svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 15.5V4.5"/>
+                      <path d="M5.2 9.2L10 4.4l4.8 4.8"/>
+                    </svg>
+                    <span class="send-stop-sq" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 左下角上浮式新建文件夹固定路径设置浮层（雾化玻璃，支持系统选文件夹 / 手填路径 / 一键恢复默认） -->
+          <div class="explore-save-popover" id="explore-save-popover" role="dialog" aria-label="设置新建文件夹保存路径" hidden>
+            <div class="esd-head">
+              <span class="esd-title" id="esd-title">新建文件夹固定保存路径</span>
+              <button type="button" class="btn-link" id="btn-esd-open">打开目录 ↗</button>
+            </div>
+            <div class="esd-rule mono-text" id="esd-rule-preview">~/Documents/LoomTrain_Datasets/&lt;主题&gt;_&lt;日期&gt;/</div>
+            <div class="esd-input-row">
+              <input id="explore-save-dir-input" type="text" autocomplete="off" spellcheck="false" placeholder="~/Documents/LoomTrain_Datasets">
+              <button type="button" class="btn primary sm" id="btn-esd-apply">保存</button>
+            </div>
+            <div class="esd-actions">
+              <button type="button" class="btn ghost sm" id="btn-esd-browse">选择文件夹…</button>
+              <button type="button" class="btn ghost sm" id="btn-esd-reset">恢复默认</button>
+            </div>
+          </div>
+
+          <!-- 右下角上浮式液态玻璃模型切换菜单（置于 horizon-host 外层防止裁剪） -->
+          <div class="explore-model-menu" id="explore-model-menu" role="listbox" aria-label="选择模型" hidden>
+            <div class="emm-head">
+              <span class="emm-title" id="emm-title">选择对话模型</span>
+              <button type="button" class="btn-link" id="btn-emm-refresh" data-tip="重新扫描本机已登录订阅模型与本地 Ollama">刷新</button>
+            </div>
+            <div class="emm-list" id="explore-model-list"></div>
+            <div class="emm-foot">
+              <button type="button" class="emm-manage-btn" id="btn-emm-manage">管理或接入更多模型 / CLI…</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 阶段 01：素材清洗（Grok / Codex 居中指令坞） ==================== -->
+    <section class="stage active" id="stage-clean" data-stage="clean">
+      <div class="stage-head minimalist-head">
+        <div class="head-title-group">
+          <h1 class="metal-text hero-metal-text" data-metal-text="素材清洗">素材清洗</h1>
+          <button type="button" class="info-orb" aria-label="查看清洗能力说明"
+            data-tip-title="AI 质检与清洗能力"
+            data-tip="选定素材后一键交给大模型质检，留下最适合训练的精品。支持直接载入本地文件夹或压缩包，一键筛除水印、空白废图、重复构图与跑偏素材，并自动改写独立触发词。不填外部 API Key 时自动启用本地多维质检引擎（像素方差检空白 + dHash 感知去重 + 语义初筛）。">?</button>
+        </div>
+
+        <div class="kpi-strip compact-kpi">
+          <div class="kpi-metric" data-tip="通过大模型质检、准备进入训练集的精品素材数量">
+            <span class="kpi-val tabular ok" id="kpi-keep">0</span>
+            <span class="kpi-label">保留</span>
+          </div>
+          <span class="kpi-sep" aria-hidden="true"></span>
+          <div class="kpi-metric" data-tip="建议人工快速扫一眼确认是否保留的边缘素材">
+            <span class="kpi-val tabular warn" id="kpi-review">0</span>
+            <span class="kpi-label">复核</span>
+          </div>
+          <span class="kpi-sep" aria-hidden="true"></span>
+          <div class="kpi-metric" data-tip="检测到水印、空白、模糊、重复构图或跑偏的素材">
+            <span class="kpi-val tabular danger" id="kpi-drop">0</span>
+            <span class="kpi-label">剔除</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grok / Codex 风格统一悬浮指令坞（底部搭载 HorizonBeam 极光带） -->
+      <div class="surface-card studio-bar composer-dock horizon-host" id="studio-bar">
+        <!-- 主输入行：目标风格（BorderBeam）+ 触发词胶囊 + 液态金属主按钮 -->
+        <div class="composer-main">
+          <div class="bb-wrap bb-input-wrap composer-goal-wrap" id="goal-bb-wrap" data-bb-size="pulse-outside" data-bb-palette="colorful" data-bb-active="false"
+            data-tip-title="目标风格描述"
+            data-tip="载入素材后，大模型会自动识别视觉风格并在此生成浅色建议；留空即自动采用，按 Tab 键可快速填入微调。"
+            data-tip-meta="Tab 快速采纳建议">
+            <span class="bb-glow" aria-hidden="true"></span>
+            <span class="bb-border" aria-hidden="true"></span>
+            <input id="goal-input" type="text" placeholder="描述目标风格，或留空自动采用 AI 识别建议…" autocomplete="off">
+          </div>
+
+          <div class="composer-trigger-wrap"
+            data-tip-title="独立触发词"
+            data-tip="载入素材后由大模型默认填写，可随时自由改写；清洗完成后会自动写入所有训练图片的 Caption 中。"
+            data-tip-meta="按 Tab 微调">
+            <input id="trigger-input" type="text" placeholder="触发词" autocomplete="off">
+          </div>
+
+          <div class="metal-cta-wrap" id="clean-metal-wrap">
+            <button class="btn primary morph-btn metal-cta-btn" id="btn-ai-clean" type="button" disabled
+              data-tip-title="一键大模型清洗"
+              data-tip="用当前接入的大模型或本地多维质检引擎逐张打分，自动筛除废图、去重并统一触发词。">
+              <span class="btn-label">一键清洗</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 指令坞底部工具条：数据源单行芯片 + 折叠路径/文件夹/拖拽上传 -->
+        <div class="composer-toolbar">
+          <div class="composer-tools-left">
+            <button type="button" class="dock-pill" id="btn-toggle-presets" aria-expanded="false"
+              data-tip-title="本地数据集"
+              data-tip="点击展开或收起全部扫描到的本地素材文件夹与压缩包；也可直接点右侧快捷芯片一键载入。">
+              <span class="dock-dot" aria-hidden="true"></span>
+              <span>数据集</span>
+              <em class="tabular" id="preset-count-hint">…</em>
+            </button>
+
+            <button type="button" class="dock-pill" id="btn-toggle-path" aria-expanded="false"
+              data-tip="粘贴任意本机文件夹或 .zip 压缩包的完整路径直接载入">
+              <span>路径</span>
+            </button>
+
+            <button class="dock-pill" id="btn-pick-folder" type="button"
+              data-tip="从本机选取整个图片文件夹（在线与纯离线模式均可用）">
+              <input type="file" id="folder-input" webkitdirectory multiple hidden>
+              <span>文件夹</span>
+            </button>
+
+            <div class="dock-pill dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖拽上传图片或压缩包"
+              data-tip="点击选择文件（手机端直连相册多选），或直接将图片 / .zip 压缩包拖到此处上传">
+              <input type="file" id="file-input" multiple accept="image/*,.txt,.zip" hidden>
+              <span class="dz-icon" aria-hidden="true">+</span>
+              <span class="dz-text">上传 / 拖入</span>
+            </div>
+          </div>
+
+          <!-- 自动视觉识别轻状态胶囊（识别中展示流光加载态，完成后收敛为特征芯片） -->
+          <div class="style-suggest-bar" id="style-suggest-bar" hidden>
+            <canvas id="orb-style" class="orb-canvas" data-orb-state="searching" data-orb-size="18" aria-hidden="true"></canvas>
+            <span id="style-suggest-text" class="style-suggest-label">正在识别素材视觉风格特征…</span>
+            <div class="suggest-tags" id="style-suggest-tags"></div>
+            <button type="button" class="btn-link" id="btn-reanalyze-style" data-tip="重新让大模型分析当前素材的视觉风格与触发词">重识别</button>
+            <button type="button" class="btn-link" id="btn-switch-brain-inline" data-tip="切换用于风格识别与清洗的大模型">换模型</button>
+          </div>
+        </div>
+
+        <!-- 单行横向滚动快捷数据集条（点击「数据集」可无缝展开多行网格） -->
+        <div class="preset-ribbon-wrap" id="preset-ribbon-wrap">
+          <div class="preset-chips" id="preset-chips"></div>
+        </div>
+
+        <!-- 按需展开的路径输入行（平时收起不占视觉空间） -->
+        <div class="input-action-line path-drawer" id="path-import-wrap" hidden>
+          <input id="source-path" type="text" placeholder="粘贴本地文件夹或 .zip 完整路径…" autocomplete="off">
+          <button class="btn secondary sm" id="btn-scan-path" type="button">载入</button>
+          <button class="btn ghost sm" id="btn-bookmark-dir" type="button"
+            data-tip="将此文件夹或 .zip 永久收藏到上方「数据集」快捷栏（支持任意操作系统路径）">收藏目录</button>
+        </div>
+
+        <!-- Libraries.dev AI 思考与流式分析舞台（等待态搭载 BorderBeam + 9 态 3D ThinkingOrb + 实时 SSE 进度 + 停止按钮） -->
+        <div class="ai-stream-box bb-wrap" id="ai-stream-box" data-bb-size="md" data-bb-palette="colorful" data-bb-active="false" hidden>
+          <span class="bb-glow" aria-hidden="true"></span>
+          <span class="bb-border" aria-hidden="true"></span>
+          <div class="ai-stream-surface">
+            <div class="ai-think-head-row">
+              <button type="button" class="ai-think-toggle" id="ai-think-toggle" aria-expanded="true" data-tip="点击展开或收起大模型质检推理过程">
+                <span class="orb-halo-ring" aria-hidden="true">
+                  <canvas id="orb-clean" class="orb-canvas" data-orb-state="searching" data-orb-size="24"></canvas>
+                </span>
+                <span class="ai-think-copy">
+                  <span id="ai-think-summary">AI 质检引擎分析中…</span>
+                  <span class="ai-think-phase" id="ai-think-phase" hidden></span>
+                </span>
+                <span class="ai-think-timer tabular" id="ai-think-timer" hidden>0.0s</span>
+                <span class="think-chevron" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="think-cancel-btn" id="btn-cancel-clean" hidden
+                data-tip="立即停止当前清洗与视觉打分任务">停止</button>
+            </div>
+            <canvas id="ai-think-beam" class="ai-think-beam" aria-hidden="true" hidden></canvas>
+            <div class="ai-think-body" id="ai-think-body"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 极简筛选与操作栏 -->
+      <div class="toolbar" id="dataset-toolbar" hidden>
+        <div class="toolbar-left">
+          <div class="seg-tabs small liquid-nav" id="filter-tabs" role="tablist">
+            <span class="seg-capsule" id="filter-capsule" aria-hidden="true"></span>
+            <button class="seg-btn active" data-filter="all" data-tip="查看全部已载入素材">全部 <em class="tabular" id="cnt-all">0</em></button>
+            <button class="seg-btn" data-filter="keep" data-tip="仅查看已保留进入训练集的精选图">保留 <em class="tabular" id="cnt-keep">0</em></button>
+            <button class="seg-btn" data-filter="review" data-tip="仅查看边缘分数、建议人工复核的图片">复核 <em class="tabular" id="cnt-review">0</em></button>
+            <button class="seg-btn" data-filter="drop" data-tip="仅查看建议剔除的低质 / 重复图">剔除 <em class="tabular" id="cnt-drop">0</em></button>
+          </div>
+
+          <div class="toolbar-quick-ops" id="toolbar-quick-ops">
+            <button class="dock-pill toolbar-op-pill" id="btn-keep-all" type="button"
+              data-tip-title="一键全部保留"
+              data-tip="直接将当前数据集中的所有图片标记为保留，无需等待 AI 清洗即可立即打包进入下一步。">
+              <svg class="top-ico" viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1.8 8.6l2.8 2.8L10.4 5"/>
+                <path d="M6.8 11.4l1.2 1.2L14.2 5.4"/>
+              </svg>
+              <span id="btn-keep-all-label">全部保留</span>
+            </button>
+
+            <button class="dock-pill toolbar-op-pill" id="btn-toggle-multiselect" type="button" aria-pressed="false"
+              data-tip-title="多选批量管理"
+              data-tip="开启多选模式后，点击任意卡片即可勾选（支持 Shift 连选与空白处框选），随后批量设为保留、复核或剔除。">
+              <svg class="top-ico" viewBox="0 0 16 16" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="3.2"/>
+                <path d="M5.2 8.2l1.9 1.9 3.8-4"/>
+              </svg>
+              <span id="btn-multiselect-label">多选</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="batch-actions" id="batch-actions" hidden>
+            <span class="batch-count tabular" id="batch-count">已选 0</span>
+            <button class="btn ghost sm" id="btn-batch-select-all" type="button" data-tip="全选或取消全选当前视图中的所有素材">全选</button>
+            <button class="btn ghost sm ok-text" id="btn-batch-keep" type="button" data-tip="将所选图片全部标记为保留">保留</button>
+            <button class="btn ghost sm warn-text" id="btn-batch-review" type="button" data-tip="将所选图片全部标记为待复核">复核</button>
+            <button class="btn ghost sm danger-text" id="btn-batch-drop" type="button" data-tip="将所选图片全部标记为剔除">剔除</button>
+            <button class="btn ghost sm" id="btn-batch-clear" type="button" data-tip="清空选择并退出多选模式">取消</button>
+          </div>
+
+          <button class="btn secondary morph-btn" id="btn-export-next" type="button"
+            data-tip-title="打包精选并选择基座"
+            data-tip="将保留的精品素材与统一触发词打包为 .zip，并进入下一阶段从 Hugging Face 任选训练基座。小提示：可点击「全部保留」或「多选」批量筛选，点击卡片可放大编辑描述。">
+            <span class="btn-label">打包并选基座 →</span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 极简画廊舞台 -->
+      <div class="grid-stage" id="grid-stage">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-orb-wrap" id="empty-orb-wrap"
+            data-tip-title="3D 思考球 · 交互彩蛋"
+            data-tip="支持图片画廊预览、一键大模型质检、框选批量筛图与原位编辑描述。点击此球可循环切换全部 9 种 Libraries.dev 3D 点阵形态。"
+            data-tip-meta="点击切换形态">
+            <canvas id="orb-empty" class="orb-canvas" data-orb-state="breathing" data-orb-size="76"></canvas>
+          </div>
+          <h3>选择上方数据集，或拖入素材开始</h3>
+          <button type="button" class="btn secondary sm empty-explore-cta" id="btn-goto-explore"
+            data-tip-title="零素材起步 · AI 探索方向并自动搜集"
+            data-tip="还没有训练资料或不确定训练方向？前往「00 探索」挑选开源基座方向，按 Tab 采纳提示词让大模型自动搜集并打包成 .zip 存入新建文件夹。">
+            <span id="btn-goto-explore-label">没有素材或方向？去「00 探索」让 AI 搜集打包 →</span>
+          </button>
+        </div>
+        <div class="image-grid" id="image-grid" hidden></div>
+        <div class="lasso-rect" id="lasso-rect" hidden></div>
+      </div>
+    </section>
+
+    <!-- ==================== 阶段 02：基座选择（Hugging Face 任意开源基座检索与直连） ==================== -->
+    <section class="stage" id="stage-models" data-stage="models" hidden>
+      <div class="stage-head minimalist-head">
+        <div class="head-title-group">
+          <h1 class="metal-text hero-metal-text" data-metal-text="基座选择">基座选择</h1>
+          <button type="button" class="info-orb" aria-label="Hugging Face 通用基座说明"
+            data-tip-title="支持 Hugging Face 任意开源基座"
+            data-tip="不再局限于固定一两个模型：可按关键词实时搜索 Hugging Face Hub 任意开源基座（FLUX / SDXL / SD3.5 / Qwen-Image / Kolors / PixArt / 动漫与写实社区底模等），或直接粘贴任意 owner/repo 仓库地址。系统会自动识别架构并动态适配后续拉取命令与训练 YAML。">?</button>
+        </div>
+        <div class="model-head-right">
+          <div class="export-badge" id="selected-model-badge"
+            data-tip-title="尚未选择训练基座"
+            data-tip="请先在下方点选任意 Hugging Face 开源模型，或直接粘贴 owner/repo 仓库地址。">
+            <span class="badge-dot" aria-hidden="true"></span>
+            <strong class="mono-text" id="selected-model-repo">未选择基座</strong>
+            <span class="badge-arch" id="selected-model-arch" hidden></span>
+          </div>
+          <div class="metal-cta-wrap">
+            <button class="btn primary magnetic-btn metal-cta-btn" id="btn-model-next" type="button"
+              data-tip="锁定当前基座并进入下一步挑选云端 GPU 算力">
+              <span class="mag-inner">去选算力 →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hugging Face 检索与任意仓库直连指令坞 -->
+      <div class="surface-card studio-bar composer-dock horizon-host" id="hf-dock">
+        <div class="composer-main hf-search-row">
+          <div class="bb-wrap bb-input-wrap hf-input-wrap" id="hf-search-bb-wrap" data-bb-size="pulse-outside" data-bb-palette="ocean" data-bb-active="true"
+            data-tip-title="Hugging Face 全站检索或仓库直连"
+            data-tip="输入关键词（如 flux、sd3.5、anime、realistic、qwen、hunyuan、wan）实时搜索 Hugging Face Hub，或直接粘贴任意 owner/repo / 完整 URL 校验选用。"
+            data-tip-meta="按 Enter 立即检索">
+            <span class="bb-glow" aria-hidden="true"></span>
+            <span class="bb-border" aria-hidden="true"></span>
+            <input id="hf-search-input" type="text" placeholder="搜索 Hugging Face 任意基座（如 flux、sd3.5、anime、qwen），或直接粘贴 owner/repo…" autocomplete="off">
+          </div>
+
+          <button class="btn primary" id="btn-hf-search" type="button"
+            data-tip="实时检索 Hugging Face Hub 模型仓库（自动兼容 hf-mirror.com 加速通道）">
+            <span>检索 HF</span>
+          </button>
+
+          <button class="btn secondary" id="btn-hf-use-direct" type="button"
+            data-tip-title="直连任意 HF 仓库"
+            data-tip="当你输入了具体的 owner/repo 或完整 Hugging Face 链接时，点击立即在线校验架构并锁定为当前训练基座。">
+            <span>直连选用</span>
+          </button>
+        </div>
+
+        <div class="composer-toolbar hf-toolbar">
+          <div class="hf-cat-row" id="hf-cat-chips">
+            <button type="button" class="preset-chip active" data-cat="all" data-tip="全部精选高质量开源生图基座">全部精选</button>
+            <button type="button" class="preset-chip" data-cat="flux" data-tip="FLUX.1-dev / FLUX.1-schnell / Flex.1 等 FlowMatch 高画质基座">FLUX 系列</button>
+            <button type="button" class="preset-chip" data-cat="sdxl" data-tip="SDXL 1.0 / RealVisXL 写实 / Animagine 动漫等高性价比 12G 基座">SDXL 生态</button>
+            <button type="button" class="preset-chip" data-cat="sd3" data-tip="Stable Diffusion 3.5 Large / Medium MMDiT 多主体基座">SD 3.5</button>
+            <button type="button" class="preset-chip" data-cat="dit" data-tip="Qwen-Image / Kolors 可图 / PixArt-Σ 等新一代 DiT 与中文强基座">新一代 DiT</button>
+            <button type="button" class="preset-chip" data-cat="sd15" data-tip="8G 显存极速训练的经典轻量 SD 1.5 基座">SD 1.5</button>
+            <button type="button" class="preset-chip" data-cat="trending" data-tip="实时拉取 Hugging Face Hub 下载量最高的开源 text-to-image 模型热榜">HF 实时热榜</button>
+          </div>
+
+          <div class="hf-source-tools">
+            <div class="hf-source-group" id="hf-source-pills" role="group" aria-label="权重下载源">
+              <button type="button" class="dock-pill active" data-src="auto" data-tip="自动按平台网络择优（国内自动优先魔搭或 HF Mirror，海外直连 HF）">自动源</button>
+              <button type="button" class="dock-pill" data-src="hf_mirror" data-tip="强制使用 hf-mirror.com 国内加速镜像拉取任意 HF 仓库">HF 镜像</button>
+              <button type="button" class="dock-pill" data-src="huggingface" data-tip="强制直连 huggingface.co 官方源（适合 Colab / Kaggle / RunPod）">HF 直连</button>
+              <button type="button" class="dock-pill" data-src="modelscope" data-tip="优先使用魔搭 ModelScope 镜像（无对应镜像时自动回退 HF 镜像）">魔搭源</button>
+            </div>
+
+            <button type="button" class="dock-pill" id="btn-toggle-hf-token" aria-expanded="false"
+              data-tip-title="Hugging Face Token（可选）"
+              data-tip="仅在选用带「需授权」标记的受限协议模型（如 FLUX.1-dev、SD 3.5）且走 Hugging Face 下载时需要；Token 仅保存在本地浏览器会话中。">
+              <span>HF Token</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 按需展开的 HF Token 输入行 -->
+        <div class="input-action-line path-drawer" id="hf-token-wrap" hidden>
+          <input id="hf-token-input" type="password" placeholder="粘贴 hf_xxxx 访问令牌（仅用于受限协议模型拉取命令，留空不影响免授权模型）…" autocomplete="off">
+          <button class="btn ghost sm" id="btn-clear-hf-token" type="button">清除</button>
+        </div>
+
+        <!-- 实时检索状态轻条 -->
+        <div class="hf-status-bar" id="hf-status-bar" hidden>
+          <canvas id="orb-hf-search" class="orb-canvas" data-orb-state="searching" data-orb-size="16" aria-hidden="true"></canvas>
+          <span id="hf-status-text">正在检索 Hugging Face Hub…</span>
+        </div>
+      </div>
+
+      <!-- 3 列液态玻璃 Hugging Face 基座模型卡片网格 -->
+      <div class="hf-model-grid" id="hf-model-grid"></div>
+    </section>
+
+    <!-- ==================== 阶段 03：平台算力（极简卡片 + 悬浮说明） ==================== -->
+    <section class="stage" id="stage-platform" data-stage="platform" hidden>
+      <div class="stage-head minimalist-head">
+        <div class="head-title-group">
+          <h1 class="metal-text hero-metal-text" data-metal-text="平台与算力">平台与算力</h1>
+          <button type="button" class="info-orb" aria-label="为什么不用手填学习率与步数"
+            data-tip-title="为什么不用手填学习率与步数？"
+            data-tip="挑一个顺手的云端平台登录启动显卡，再调一下训练强度即可开训。不同平台和显卡（如魔搭 A10 24G、AMD 192G、Colab/Kaggle 免费 T4 15G）的最佳精度与量化参数完全不同；进入阶段 03 探测到真实显卡后，引擎会自动推算最稳的超参。">?</button>
+        </div>
+        <div class="export-badge" id="current-package-badge" data-tip="当前将用于云端训练的精选数据集压缩包">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <strong id="pkg-summary-name">尚未打包（可用已清洗包）</strong>
+        </div>
+      </div>
+
+      <!-- 3×2 极简 3D 倾转算力卡（详细描述转移至丝滑悬浮卡） -->
+      <div class="platform-grid" id="platform-grid">
+        <article class="tilt-card platform-card bb-wrap bb-card selected" data-platform="modelscope" data-bb-size="md" data-bb-palette="colorful" tabindex="0"
+          data-tip-title="魔搭 ModelScope · 国内高速"
+          data-tip="24G A10 & 192G AMD 免费实例，内网拉模型免翻墙，最推荐国内直连开训。"
+          data-tip-meta="24G CUDA · 192G ROCm">
+          <span class="bb-glow" aria-hidden="true"></span>
+          <span class="bb-border" aria-hidden="true"></span>
+          <div class="tilt-glare" aria-hidden="true"></div>
+          <div class="card-top">
+            <span class="tag accent">免费算力</span>
+            <span class="plat-ping">国内</span>
+          </div>
+          <h3>魔搭 ModelScope</h3>
+          <div class="plat-specs"><span>24G CUDA</span><span>192G ROCm</span></div>
+        </article>
+
+        <article class="tilt-card platform-card bb-wrap bb-card" data-platform="colab" data-bb-size="md" data-bb-palette="ocean" tabindex="0"
+          data-tip-title="Google Colab · 直连 HF"
+          data-tip="直连 GitHub 与 HuggingFace 不掉线；免费 T4 适合 SDXL，Pro 可流畅跑 FLUX。"
+          data-tip-meta="T4 15G · L4 / A100">
+          <span class="bb-glow" aria-hidden="true"></span>
+          <span class="bb-border" aria-hidden="true"></span>
+          <div class="tilt-glare" aria-hidden="true"></div>
+          <div class="card-top">
+            <span class="tag ok">免费 / Pro</span>
+            <span class="plat-ping">HF 直连</span>
+          </div>
+          <h3>Google Colab</h3>
+          <div class="plat-specs"><span>T4 15G</span><span>L4 / A100</span></div>
+        </article>
+
+        <article class="tilt-card platform-card bb-wrap bb-card" data-platform="kaggle" data-bb-size="md" data-bb-palette="ocean" tabindex="0"
+          data-tip-title="Kaggle Notebooks · 双卡 T4"
+          data-tip="每周 30 小时免费双卡 T4，单次可跑 12 小时，适合批量稳定训练 SDXL。"
+          data-tip-meta="T4 × 2 · 30h / 周">
+          <span class="bb-glow" aria-hidden="true"></span>
+          <span class="bb-border" aria-hidden="true"></span>
+          <div class="tilt-glare" aria-hidden="true"></div>
+          <div class="card-top">
+            <span class="tag ok">30h / 周</span>
+            <span class="plat-ping">双卡 T4</span>
+          </div>
+          <h3>Kaggle Notebooks</h3>
+          <div class="plat-specs"><span>T4 × 2</span><span>12h / 次</span></div>
+        </article>
+
+        <article class="tilt-card platform-card bb-wrap bb-card" data-platform="autodl" data-bb-size="md" data-bb-palette="ocean" tabindex="0"
+          data-tip-title="AutoDL 算力云 · 支持 SSH"
+          data-tip="4090 / A100 现货充足，训练速度快 2.5 倍，支持 SSH 免密直连全自动推进。"
+          data-tip-meta="4090 24G · A100 80G">
+          <span class="bb-glow" aria-hidden="true"></span>
+          <span class="bb-border" aria-hidden="true"></span>
+          <div class="tilt-glare" aria-hidden="true"></div>
+          <div class="card-top">
+            <span class="tag">弹性租卡</span>
+            <span class="plat-ping">SSH</span>
+          </div>
+          <h3>AutoDL 算力云</h3>
+          <div class="plat-specs"><span>4090 24G</span><span>A100 80G</span></div>
+        </article>
+
+        <article class="tilt-card platform-card bb-wrap bb-card" data-platform="runpod" data-bb-size="md" data-bb-palette="ocean" tabindex="0"
+          data-tip-title="RunPod · 海外高速节点"
+          data-tip="海外原生高速网络，适合高频拉取 HuggingFace 权重与 H100 极速训练。"
+          data-tip-meta="4090 / A40 · H100 80G">
+          <span class="bb-glow" aria-hidden="true"></span>
+          <span class="bb-border" aria-hidden="true"></span>
+          <div class="tilt-glare" aria-hidden="true"></div>
+          <div class="card-top">
+            <span class="tag">海外节点</span>
+            <span class="plat-ping">HF 直连</span>
+          </div>
+          <h3>RunPod</h3>
+          <div class="plat-specs"><span>4090 / A40</span><span>H100 80G</span></div>
+        </article>
+
+        <article class="tilt-card platform-card bb-wrap bb-card" data-platform="custom_ssh" data-bb-size="md" data-bb-palette="ocean" tabindex="0"
+          data-tip-title="自有 Linux / SSH 主机"
+          data-tip="填好 SSH 地址后由训练台直接下发指令、回收日志并自动排错推进。"
+          data-tip-meta="CUDA · ROCm 全自动">
+          <span class="bb-glow" aria-hidden="true"></span>
+          <span class="bb-border" aria-hidden="true"></span>
+          <div class="tilt-glare" aria-hidden="true"></div>
+          <div class="card-top">
+            <span class="tag">自有主机</span>
+            <span class="plat-ping">全自动</span>
+          </div>
+          <h3>自有 Linux / SSH</h3>
+          <div class="plat-specs"><span>CUDA</span><span>ROCm</span></div>
+        </article>
+      </div>
+
+      <!-- 下方极简双栏控制卡 -->
+      <div class="split-2">
+        <div class="surface-card compact-card">
+          <div class="card-head">
+            <div class="head-title-inline">
+              <h3 id="selected-platform-tag">魔搭 ModelScope</h3>
+              <button type="button" class="info-orb" id="platform-guide-orb" aria-label="平台启动与防踩坑指引"
+                data-tip-title="平台启动与防踩坑指引"
+                data-tip="点击右侧按钮前往浏览器登录并启动现成 GPU 实例。">?</button>
+            </div>
+            <div class="metal-cta-wrap" id="browser-metal-wrap">
+              <button class="btn primary magnetic-btn metal-cta-btn" id="btn-open-browser" type="button"
+                data-tip="在默认浏览器打开当前算力平台控制台，登录并启动 GPU 实例">
+                <span class="mag-inner">登录选卡 ↗</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 折叠的完整步骤列表（需要逐步对照时可点开，平时零干扰） -->
+          <details class="quiet-note">
+            <summary>展开图文步骤</summary>
+            <ol class="guide-steps" id="platform-guide-list"></ol>
+          </details>
+
+          <div class="hairline compact-line"></div>
+
+          <div class="radio-pills" id="exec-mode-pills">
+            <button type="button" class="pill-opt active" data-mode="assisted"
+              data-tip-title="极简点选复制"
+              data-tip="零配置开箱即用，一键复制单行命令到魔搭 / Colab / Kaggle 网页终端运行即可。">
+              <strong>点选复制</strong>
+            </button>
+            <button type="button" class="pill-opt" data-mode="ssh"
+              data-tip-title="SSH 自动执行"
+              data-tip="配置免密 SSH 后免手动复制粘贴日志，适合 AutoDL / 自有 Linux 显卡主机。">
+              <strong>SSH 自动</strong>
+            </button>
+          </div>
+
+          <div class="field spaced-top" id="ssh-target-wrap" hidden>
+            <input id="ssh-target" type="text" placeholder="SSH 地址，如 root@host:port"
+              data-tip="填写已配置免密登录的 SSH 地址（root@host:port）">
+          </div>
+        </div>
+
+        <div class="surface-card compact-card">
+          <div class="card-head">
+            <h3>已选基座与拟合强度</h3>
+            <strong class="tabular accent-text ruler-big-val" id="ruler-val" data-tip="左右拖动下方刻度尺调整训练拟合深度">55%</strong>
+          </div>
+
+          <!-- 当前 Hugging Face 基座摘要条（一键跳回「02 基座」任选任意开源模型） -->
+          <div class="platform-model-bar" id="platform-model-bar">
+            <div class="pm-info" id="plat-model-info"
+              data-tip-title="尚未选择训练基座"
+              data-tip="点击右侧「去选基座」前往基座选择页搜索或粘贴任意 Hugging Face 开源模型。">
+              <div class="pm-top">
+                <strong id="plat-model-name">尚未选择基座</strong>
+                <span class="tag accent" id="plat-model-arch" hidden></span>
+                <span class="tag" id="plat-model-vram" hidden></span>
+              </div>
+              <div class="pm-repo mono-text" id="plat-model-repo">请先前往「02 基座」挑选或检索 Hugging Face 模型</div>
+            </div>
+            <button type="button" class="btn secondary sm" id="btn-change-model"
+              data-tip="前往「02 基座」页从 Hugging Face 任选或搜索其他基座模型">
+              <span>去选基座</span>
+            </button>
+          </div>
+
+          <!-- 极简光学焦距刻度尺（刻度说明移至悬浮浮层） -->
+          <div class="ruler-panel compact-ruler" id="ruler-panel"
+            data-tip-title="训练拟合倾向（左右拖动）"
+            data-tip="均衡推荐 · 泛化与风格质感兼顾。向左偏向强泛化，向右偏向强还原画风与固定构图。"
+            data-tip-meta="支持方向键 ← → 微调">
+            <span id="ruler-desc" class="sr-only">均衡推荐</span>
+            <div class="focus-ruler" id="focus-ruler" tabindex="0" role="slider" aria-label="训练强度刻度尺" aria-valuemin="15" aria-valuemax="95" aria-valuenow="55">
+              <div class="ruler-needle" aria-hidden="true"></div>
+              <div class="ruler-ticks" id="ruler-ticks"></div>
+            </div>
+          </div>
+
+          <div class="next-row">
+            <div class="metal-cta-wrap" id="train-metal-wrap">
+              <button class="btn primary magnetic-btn metal-cta-btn" id="btn-enter-train" type="button"
+                data-tip="进入自适应步进训练舱，按云端真实显卡环境动态生成每一步指令">
+                <span class="mag-inner">进入训练舱 →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 阶段 03：自适应步进训练舱 ==================== -->
+    <section class="stage" id="stage-train" data-stage="train" hidden>
+      <div class="stage-head minimalist-head">
+        <div class="head-title-group">
+          <h1 class="metal-text hero-metal-text" data-metal-text="步进训练舱">步进训练舱</h1>
+          <button type="button" class="info-orb" aria-label="步进训练说明"
+            data-tip-title="自适应步进决策引擎"
+            data-tip="每一步严格依据上一步云端终端的真实反馈动态生成；遇到显存不足、网络断流或依赖冲突时自动提供自愈修复方案或请你拍板。">?</button>
+        </div>
+        <div class="live-facts" id="live-facts">
+          <span class="fact-chip" id="fact-model" data-tip="尚未选择训练基座：请先前往「02 基座」页面点选或检索模型">未选基座</span>
+          <span class="fact-chip" id="fact-platform" data-tip="当前选定的云端算力平台">魔搭</span>
+          <span class="fact-chip accent-chip" id="fact-gpu" data-tip="实测探测到的云端显卡型号">待探测</span>
+          <span class="fact-chip tabular" id="fact-count" data-tip="参与本次训练的精选素材张数">待导入</span>
+          <span class="fact-chip mono-chip" id="fact-trigger" data-tip="本次训练绑定的独立触发词">未设触发词</span>
+        </div>
+      </div>
+
+      <!-- 极简 6 节点悬浮轨道（状态细节移至悬停浮层） -->
+      <div class="pipeline-rail">
+        <div class="pipeline-wrap" id="pipeline-wrap">
+          <svg class="pipeline-svg" id="pipeline-svg" aria-hidden="true"></svg>
+          <div class="pipeline-nodes" id="pipeline-nodes">
+            <button type="button" class="p-node active" data-step="0" data-tip-title="步骤 1 · 环境探测" data-tip="探测真实显卡型号、显存大小、PyTorch 与磁盘空间">
+              <span class="p-idx">01</span>
+              <span class="p-name">环境探测</span>
+              <span class="p-state sr-only">当前</span>
+            </button>
+            <button type="button" class="p-node" data-step="1" data-tip-title="步骤 2 · 引擎安装" data-tip="保护镜像预装环境，拉取训练引擎并对齐依赖">
+              <span class="p-idx">02</span>
+              <span class="p-name">引擎安装</span>
+              <span class="p-state sr-only">待决策</span>
+            </button>
+            <button type="button" class="p-node" data-step="2" data-tip-title="步骤 3 · 数据核验" data-tip="核验云端上传的数据集压缩包、图片数与触发词标注">
+              <span class="p-idx">03</span>
+              <span class="p-name">数据核验</span>
+              <span class="p-state sr-only">待决策</span>
+            </button>
+            <button type="button" class="p-node" data-step="3" data-tip-title="步骤 4 · 拉取基座" data-tip="按平台网络自动切换内网/镜像通道高速下载基座权重">
+              <span class="p-idx">04</span>
+              <span class="p-name">拉取基座</span>
+              <span class="p-state sr-only">待决策</span>
+            </button>
+            <button type="button" class="p-node" data-step="4" data-tip-title="步骤 5 · 动态开训" data-tip="根据实测显存自动推算量化、学习率与步数启动训练">
+              <span class="p-idx">05</span>
+              <span class="p-name">动态开训</span>
+              <span class="p-state sr-only">待决策</span>
+            </button>
+            <button type="button" class="p-node" data-step="5" data-tip-title="步骤 6 · 验收收网" data-tip="对比节点预览图锁定最佳甜点权重并归档下载">
+              <span class="p-idx">06</span>
+              <span class="p-name">验收收网</span>
+              <span class="p-state sr-only">待决策</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="train-grid">
+        <!-- 左侧：Codex 风格焦点步进操作卡 -->
+        <div class="surface-card step-sheet horizon-host" id="step-sheet">
+          <div class="step-sheet-content" id="step-sheet-content">
+            <div class="step-head">
+              <div class="step-head-row">
+                <span class="micro-label accent-text" id="step-badge">01 / 06</span>
+                <span class="step-orb-badge" id="step-orb-badge" hidden>
+                  <canvas id="orb-train" class="orb-canvas" data-orb-state="solving" data-orb-size="16" aria-hidden="true"></canvas>
+                  <span>诊断中</span>
+                </span>
+              </div>
+              <div class="head-title-inline">
+                <h2 id="step-title">探测云端显卡与磁盘环境</h2>
+                <button type="button" class="info-orb" id="step-why-orb" aria-label="查看本步说明与决策依据"
+                  data-tip-title="本步说明与决策依据"
+                  data-tip="先摸清真实显存、PyTorch 版本和可用空间，再决定后续安装与量化策略。">?</button>
+              </div>
+              <p class="step-sub sr-only" id="step-subtitle"></p>
+              <p class="sr-only" id="step-why"></p>
+            </div>
+
+            <!-- 动作 1：紧凑单行指令栏 -->
+            <div class="action-strip">
+              <div class="action-strip-main">
+                <span class="action-num">1</span>
+                <span id="step-action-label">在云端终端运行本步指令</span>
+                <div class="cmd-actions">
+                  <button type="button" class="btn ghost sm" id="btn-toggle-code" data-tip="展开或收起底层 Shell 指令源码">代码</button>
+                  <button type="button" class="btn secondary sm" id="btn-copy-cmd" data-tip="一键复制本步命令，直接粘贴到云端终端回车运行">复制指令</button>
+                  <button type="button" class="btn secondary sm" id="btn-run-ssh" hidden data-tip="通过 SSH 直接在远端主机执行并回收输出">SSH 执行</button>
+                </div>
+              </div>
+              <pre class="cmd-code" id="step-cmd-code" hidden></pre>
+            </div>
+
+            <!-- 动作 2：终端回传区 -->
+            <div class="feedback-zone">
+              <textarea id="step-output-input" rows="4" placeholder="粘贴云端终端输出（正常或报错直接整段粘入）…"></textarea>
+
+              <div class="feedback-footer">
+                <div class="metal-cta-wrap" id="eval-metal-wrap">
+                  <button type="button" class="btn primary morph-btn metal-cta-btn" id="btn-evaluate-step"
+                    data-tip-title="智能诊断并决策"
+                    data-tip="自动解析终端输出：正常即生成下一步指令，报错立即给出自愈修复或决策选项。">
+                    <span class="btn-label">分析并推进</span>
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <span class="btn-check" aria-hidden="true">✓</span>
+                  </button>
+                </div>
+                <button type="button" class="btn ghost sm" id="btn-sim-ok" data-tip="填入本步的模拟正常终端输出，快速体验自动推进流程">正常样例</button>
+                <details class="sim-popover" id="sim-drawer">
+                  <summary class="btn ghost sm" data-tip="演练显存不足、网络断流或特殊显卡等典型报错分支">报错演练</summary>
+                  <div class="sim-chips" id="sim-chips"></div>
+                </details>
+              </div>
+            </div>
+
+            <!-- Libraries.dev 训练阶段 AI 思考与实时推理过程舞台（同款 3D ThinkingOrb + 呼吸流光 + SSE 进度 + 停止按钮） -->
+            <div class="ai-stream-box train-stream-box bb-wrap" id="train-stream-box" data-bb-size="md" data-bb-palette="colorful" data-bb-active="false" hidden>
+              <span class="bb-glow" aria-hidden="true"></span>
+              <span class="bb-border" aria-hidden="true"></span>
+              <div class="ai-stream-surface">
+                <div class="ai-think-head-row">
+                  <button type="button" class="ai-think-toggle" id="train-think-toggle" aria-expanded="true" data-tip="点击展开或收起大模型诊断推理过程">
+                    <span class="orb-halo-ring" aria-hidden="true">
+                      <canvas id="orb-train-stream" class="orb-canvas" data-orb-state="solving" data-orb-size="24"></canvas>
+                    </span>
+                    <span class="ai-think-copy">
+                      <span id="train-think-summary" class="ai-think-summary">AI 诊断引擎分析中…</span>
+                      <span class="ai-think-phase" id="train-think-phase" hidden></span>
+                    </span>
+                    <span class="ai-think-timer tabular" id="train-think-timer" hidden>0.0s</span>
+                    <span class="think-chevron" aria-hidden="true"></span>
+                  </button>
+                  <button type="button" class="think-cancel-btn" id="btn-cancel-train" hidden
+                    data-tip="立即中止当前大模型诊断调用">停止</button>
+                </div>
+                <canvas id="train-think-beam" class="ai-think-beam" aria-hidden="true" hidden></canvas>
+                <div class="ai-think-body" id="train-think-body"></div>
+              </div>
+            </div>
+
+            <!-- 动态诊断 / 报错自愈 / 人工拍板卡片 -->
+            <div class="decision-card" id="decision-card" hidden>
+              <div class="decision-head">
+                <span class="diag-bot-slot" aria-hidden="true">
+                  <canvas id="diag-bot-avatar" class="bot-canvas" data-bot-type="mech" data-bot-size="34"></canvas>
+                </span>
+                <div class="decision-head-copy">
+                  <div class="decision-pill-row">
+                    <span class="decision-pill" id="decision-pill">自动诊断</span>
+                    <span class="decision-brain-tag" id="decision-brain-tag" hidden></span>
+                  </div>
+                  <h3 id="decision-title"></h3>
+                </div>
+              </div>
+              <p class="decision-exp" id="decision-explanation"></p>
+              <div class="decision-choices" id="decision-choices"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：极简遥测仪 -->
+        <div class="side-col">
+          <div class="surface-card telemetry-panel compact-card">
+            <div class="card-head compact">
+              <span class="micro-label">
+                <canvas id="orb-telemetry" class="orb-canvas" data-orb-state="working" data-orb-size="16" aria-hidden="true"></canvas>
+                实时状态
+              </span>
+              <span class="tag" id="telemetry-status">准备中</span>
+            </div>
+
+            <div class="rings-row">
+              <div class="rings-wrap" data-tip-title="三环进度" data-tip="外环：总训练进度 · 中环：6 步节点完成率 · 内环：运行健康度">
+                <svg viewBox="0 0 140 140" class="rings-svg" aria-label="训练进度同心环">
+                  <circle class="ring-track" cx="70" cy="70" r="56" />
+                  <circle class="ring-track" cx="70" cy="70" r="43" />
+                  <circle class="ring-track" cx="70" cy="70" r="30" />
+                  <circle class="ring-prog r1" id="ring-steps" cx="70" cy="70" r="56" />
+                  <circle class="ring-prog r2" id="ring-prep" cx="70" cy="70" r="43" />
+                  <circle class="ring-prog r3" id="ring-health" cx="70" cy="70" r="30" />
+                </svg>
+                <div class="rings-center">
+                  <strong class="tabular" id="ring-pct">0%</strong>
+                </div>
+              </div>
+
+              <div class="odo-metrics">
+                <div class="odo-item">
+                  <span class="odo-k">步数</span>
+                  <strong class="tabular odo-v" id="odo-step">0 / 1800</strong>
+                </div>
+                <div class="odo-item">
+                  <span class="odo-k">Loss</span>
+                  <strong class="tabular odo-v accent-text" id="odo-loss">0.4200</strong>
+                </div>
+                <div class="odo-item">
+                  <span class="odo-k">节点</span>
+                  <strong class="tabular odo-v ok-text" id="odo-nodes">0 / 6</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="curve-box" data-tip="左右滑动查看任意步数对应的 Loss 趋势">
+              <div class="curve-head">
+                <span class="micro-label">Loss</span>
+                <span class="curve-pill tabular" id="curve-readout">Step 900 · Loss 0.241</span>
+              </div>
+              <canvas id="loss-canvas" width="380" height="104"></canvas>
+            </div>
+
+            <div class="qa-quick" id="qa-quick">
+              <div class="qa-btns">
+                <button type="button" class="btn ghost sm" data-qa="underfit"
+                  data-tip-title="画风偏弱 · 继续训练"
+                  data-tip="自动将拟合倾向提高 15%，建议跑完下个 300 步节点再对比样图。">偏弱</button>
+                <button type="button" class="btn ghost sm ok-text" data-qa="sweet"
+                  data-tip-title="达到最佳甜点 · 收网"
+                  data-tip="锁定当前步数的最佳权重，建议立即下载 .safetensors 归档并停止实例省时长。">刚刚好</button>
+                <button type="button" class="btn ghost sm warn-text" data-qa="overfit"
+                  data-tip-title="出现过拟合 · 回退权重"
+                  data-tip="优先取用前 1~2 个较早节点权重；如需重训已自动降低学习率至 5e-5 并提高 caption dropout。">过拟合</button>
+              </div>
+              <button type="button" class="btn secondary sm pt-handoff-btn" id="btn-train-to-posttrain"
+                data-tip-title="训练完成 · 傻瓜式一键交付与出图"
+                data-tip="不知道训完怎么用？点击直接带着本次基座、触发词和步数进入训后向导：一键归档、关停云卡、导出 ComfyUI 工作流与专属提示词。">
+                <span id="btn-train-to-posttrain-label">训完了？一键交付与出图 →</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="surface-card log-panel compact-card">
+            <div class="card-head compact">
+              <span class="micro-label">决策轨迹</span>
+            </div>
+            <ul class="decision-log" id="decision-log">
+              <li class="log-item"><span class="log-dot"></span><div><strong>等待开始</strong></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 阶段 05：训后一键交付与模型资产中心 ==================== -->
+    <section class="stage" id="stage-assets" data-stage="assets" hidden>
+      <div class="stage-head minimalist-head">
+        <div class="head-title-group">
+          <h1 class="metal-text hero-metal-text" data-metal-text="模型资产">模型资产</h1>
+          <button type="button" class="info-orb" aria-label="模型资产与训后向导说明"
+            data-tip-title="训后一键交付 · 动动手指即可出图"
+            data-tip="训练完成后不知道下一步怎么操作？按下方 4 步点一点即可完成：选定甜点权重并关停云卡省费、一键导出 ComfyUI 工作流或装入本机客户端、复制专属提示词或让 AI 帮写、遇到首图不理想一键调参或重训 v2。">?</button>
+        </div>
+
+        <div class="assets-head-right">
+          <div class="export-badge ok" id="pt-context-pill"
+            data-tip-title="当前交付模型上下文"
+            data-tip="已自动继承你本次训练的基座架构、独立触发词与步数；也可点击右侧直接导入任意本地 .safetensors 文件。">
+            <span class="badge-dot ok" aria-hidden="true"></span>
+            <strong class="mono-text" id="pt-context-label">custom_design_v1 · SDXL</strong>
+          </div>
+          <button type="button" class="dock-pill" id="btn-pt-import-top"
+            data-tip-title="一键导入本地 .safetensors"
+            data-tip="弹出系统文件选择器导入刚下载的模型权重，自动归档到 ~/Documents/LoomTrain_Models 并配齐 ComfyUI 工作流与使用说明书。">
+            <span class="dz-icon" aria-hidden="true">+</span>
+            <span id="btn-pt-import-top-label">导入权重</span>
+          </button>
+          <button type="button" class="dock-pill" id="btn-pt-reveal-vault"
+            data-tip="在访达 / 文件资源管理器中直接打开固定模型库目录 ~/Documents/LoomTrain_Models">
+            <span id="btn-pt-reveal-vault-label">打开模型库 ↗</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 训后 4 步动动手指交付坞（HorizonBeam + 4 步液态玻璃切换） -->
+      <div class="surface-card composer-dock posttrain-dock horizon-host" id="posttrain-launchpad">
+        <div class="pt-topbar">
+          <div class="seg-tabs small liquid-nav" id="pt-steps-nav" role="tablist" aria-label="训后操作向导步骤">
+            <span class="seg-capsule" id="pt-steps-capsule" aria-hidden="true"></span>
+            <button type="button" class="seg-btn active" data-pt-tab="collect" data-tip="选定甜点步数权重、一键归档到本地并关停云端 GPU 防止继续计费">
+              <span class="step-num">01</span> <span class="pt-tab-txt">回收停机</span>
+            </button>
+            <button type="button" class="seg-btn" data-pt-tab="deploy" data-tip="按本机硬件和基座一键导出 ComfyUI 工作流、装入本地软件或云端验货">
+              <span class="step-num">02</span> <span class="pt-tab-txt">一键出图</span>
+            </button>
+            <button type="button" class="seg-btn" data-pt-tab="prompts" data-tip="复制专属触发词出图配方，或一句话让接入的大模型帮写新场景提示词">
+              <span class="step-num">03</span> <span class="pt-tab-txt">专属配方</span>
+            </button>
+            <button type="button" class="seg-btn" data-pt-tab="diagnose" data-tip="首图效果不理想？点选症状或上传首图，先给免重训一键改参数方案">
+              <span class="step-num">04</span> <span class="pt-tab-txt">首图体检</span>
+            </button>
+          </div>
+
+          <div class="pt-top-actions">
+            <button type="button" class="btn primary sm morph-btn" id="btn-pt-delivery-kit"
+              data-tip-title="一键生成完整交付包"
+              data-tip="自动在 ~/Documents/LoomTrain_Models 下生成 ComfyUI 工作流 .json、Model Card 说明书、云端验货脚本并打包为 .zip，可直接发给同事或自用留档。">
+              <span class="btn-label" id="btn-pt-delivery-kit-label">一键生成交付包</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 01: 回收权重 & 停机省费 -->
+        <div class="pt-panel active" id="pt-panel-collect" data-pt-panel="collect">
+          <div class="pt-grid-3">
+            <div class="pt-tile">
+              <div class="pt-tile-head">
+                <span class="pt-num">01</span>
+                <strong id="pt-c1-title">选定甜点权重</strong>
+                <span class="tag ok" id="pt-ckpt-step-tag">Step 1200</span>
+              </div>
+              <div class="pt-ckpt-pills" id="pt-ckpt-pills">
+                <button type="button" class="dock-pill active" id="pt-ckpt-primary" data-tip="推荐主力甜点步数：风格与泛化最均衡">主力步数</button>
+                <button type="button" class="dock-pill" id="pt-ckpt-backup" data-tip="早一档备选权重：若觉得画面略硬可换此档">防过拟合备选</button>
+              </div>
+              <div class="pt-tile-foot">
+                <button type="button" class="btn secondary sm" id="btn-pt-pull-primary"
+                  data-tip="SSH 主机一键直接拉回本机；网页云平台一键复制云端定位/打包指令">
+                  <span id="btn-pt-pull-primary-label">复制云端拉取指令</span>
+                </button>
+                <button type="button" class="btn ghost sm" id="btn-pt-copy-remote" data-tip="复制云端权重完整路径">复制路径</button>
+              </div>
+            </div>
+
+            <div class="pt-tile">
+              <div class="pt-tile-head">
+                <span class="pt-num">02</span>
+                <strong id="pt-c2-title">归档到本地模型库</strong>
+                <span class="tag accent mono-text" id="pt-vault-path-tag">~/Documents/LoomTrain_Models</span>
+              </div>
+              <p class="pt-tile-sub" id="pt-c2-sub">选好刚下载的 .safetensors，自动建档并配齐 ComfyUI 工作流与说明书。</p>
+              <div class="pt-tile-foot">
+                <button type="button" class="btn primary sm" id="btn-pt-import-card"
+                  data-tip="一键打开系统文件选择框，选中 .safetensors 后自动归档并生成全部配套文件">
+                  <span id="btn-pt-import-card-label">选择 .safetensors 一键归档</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-tile">
+              <div class="pt-tile-head">
+                <span class="pt-num">03</span>
+                <strong id="pt-c3-title">关停云端 GPU 省费</strong>
+                <span class="tag warn" id="pt-stop-badge">待关停</span>
+              </div>
+              <p class="pt-tile-sub" id="pt-c3-sub">权重拿回本机后请立刻停止云端实例，避免继续消耗免费时长或扣费。</p>
+              <div class="pt-tile-foot">
+                <button type="button" class="btn secondary sm" id="btn-pt-open-console"
+                  data-tip="一键打开当前算力平台控制台，关闭或释放 GPU 实例">
+                  <span id="btn-pt-open-console-label">去控制台关停 ↗</span>
+                </button>
+                <button type="button" class="btn ghost sm" id="btn-pt-stop-checked" aria-pressed="false"
+                  data-tip="确认已在云端停止显卡后点击打勾标记完成">
+                  <span id="btn-pt-stop-checked-label">我已关停</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 02: 一键出图部署 -->
+        <div class="pt-panel" id="pt-panel-deploy" data-pt-panel="deploy" hidden>
+          <div class="pt-channel-grid" id="pt-channel-grid"></div>
+          <div class="pt-action-strip" id="pt-deploy-action-bar"></div>
+        </div>
+
+        <!-- Step 03: 专属出图配方 & AI 帮写 -->
+        <div class="pt-panel" id="pt-panel-prompts" data-pt-panel="prompts" hidden>
+          <div class="pt-params-bar">
+            <button type="button" class="dock-pill pt-trigger-chip" id="pt-trigger-chip"
+              data-tip="点击一键复制本次训练的独立触发词（出图时放在提示词最前面）">
+              <span class="dock-dot" aria-hidden="true"></span>
+              <span class="mono-text" id="pt-trigger-val">trgr_custom</span>
+            </button>
+
+            <div class="pt-strength-group" id="pt-strength-group" role="group" aria-label="LoRA 权重强度">
+              <button type="button" class="dock-pill" data-strength="0.65" data-tip="轻度混搭：适合套用到全新题材，画面最自然">0.65 轻混</button>
+              <button type="button" class="dock-pill active" data-strength="0.85" data-tip="黄金主力：风格质感与画面自由度最平衡（推荐）">0.85 黄金</button>
+              <button type="button" class="dock-pill" data-strength="1.0" data-tip="强风格锁定：最大限度还原训练画风">1.00 锁定</button>
+            </div>
+
+            <div class="pt-param-specs mono-text" id="pt-param-specs">CFG 3.5 · 24 Steps · 1024px</div>
+          </div>
+
+          <div class="pt-compose-row">
+            <div class="bb-wrap bb-input-wrap pt-idea-bb" id="pt-idea-bb" data-bb-size="pulse-outside" data-bb-palette="colorful" data-bb-active="false">
+              <span class="bb-glow" aria-hidden="true"></span>
+              <span class="bb-border" aria-hidden="true"></span>
+              <input id="pt-idea-input" type="text" autocomplete="off" placeholder="用大白话说你想画什么新场景（如：中秋礼盒包装主视觉）…">
+            </div>
+            <button type="button" class="btn primary sm" id="btn-pt-compose"
+              data-tip="调用当前接入的大模型，自动结合触发词与当前基座语法写出可直接出图的专业 Prompt">
+              <span id="btn-pt-compose-label">AI 帮写</span>
+            </button>
+          </div>
+
+          <div class="pt-idea-chips" id="pt-idea-chips">
+            <button type="button" class="preset-chip" data-idea="高端品牌主视觉海报，干净瑞士网格排版">品牌海报</button>
+            <button type="button" class="preset-chip" data-idea="极简质感产品礼盒包装与棚拍光影">产品包装</button>
+            <button type="button" class="preset-chip" data-idea="美术馆空间展陈与自然天光材质">展陈空间</button>
+            <button type="button" class="preset-chip" data-idea="风格化角色主视觉与细腻光影质感">角色视觉</button>
+          </div>
+
+          <div class="pt-composed-box" id="pt-composed-result" hidden>
+            <div class="pt-composed-head">
+              <span class="tag accent" id="pt-composed-by">AI 帮写</span>
+              <span class="pt-composed-tip" id="pt-composed-tip"></span>
+              <div class="pt-composed-btns">
+                <button type="button" class="btn secondary sm" id="btn-pt-copy-composed">复制 Prompt</button>
+                <button type="button" class="btn primary sm" id="btn-pt-export-composed-wf">导出为 ComfyUI .json</button>
+              </div>
+            </div>
+            <p class="pt-composed-text mono-text" id="pt-composed-text"></p>
+          </div>
+
+          <div class="pt-recipe-grid" id="pt-recipe-grid"></div>
+        </div>
+
+        <!-- Step 04: 首图体检 & 一键 v2 迭代 -->
+        <div class="pt-panel" id="pt-panel-diagnose" data-pt-panel="diagnose" hidden>
+          <div class="pt-diag-bar">
+            <div class="pt-symptom-pills" id="pt-symptom-pills">
+              <button type="button" class="dock-pill" data-symptom="weak" data-tip="出图看起来像原版基座、没体现出自己训练的风格">画风偏弱</button>
+              <button type="button" class="dock-pill" data-symptom="overfit" data-tip="生成的图和训练集几乎一样、换提示词也改不动构图">太死板抄原图</button>
+              <button type="button" class="dock-pill" data-symptom="artifacts" data-tip="边缘出现畸变、杂色噪点、文字或结构崩坏">细节崩坏噪点</button>
+              <button type="button" class="dock-pill" data-symptom="dull" data-tip="整体画面发灰、对比度低或色彩与预期偏差大">发灰偏色</button>
+            </div>
+
+            <div class="pt-diag-upload">
+              <input type="file" id="pt-diag-file-input" accept="image/*" hidden>
+              <button type="button" class="dock-pill" id="btn-pt-diag-upload"
+                data-tip="可选：上传 1 张你刚生成的首图，让接入的多模态大模型看图精准诊断">
+                <span class="dz-icon" aria-hidden="true">+</span>
+                <span id="btn-pt-diag-upload-label">上传首图看图诊断</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-diag-result" id="pt-diag-result">
+            <div class="pt-diag-placeholder" id="pt-diag-placeholder">
+              <canvas id="orb-pt-diag" class="orb-canvas" data-orb-state="breathing" data-orb-size="22" aria-hidden="true"></canvas>
+              <span id="pt-diag-hint-text">点一下上方你遇到的首图问题（80% 情况免重训，一键改参数重导工作流就能解决）。</span>
+            </div>
+            <div class="pt-diag-card" id="pt-diag-card" hidden>
+              <div class="pt-diag-card-head">
+                <strong id="pt-diag-title"></strong>
+                <span class="tag accent" id="pt-diag-by"></span>
+              </div>
+              <p class="pt-diag-exp" id="pt-diag-exp"></p>
+              <div class="pt-diag-actions">
+                <button type="button" class="btn primary sm" id="btn-pt-diag-instant">免重训：按处方重导工作流</button>
+                <button type="button" class="btn secondary sm" id="btn-pt-diag-retrain">一键带参去训 v2 →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下方双栏：左侧自训模型库 + 本机硬件适配，右侧已导出训练包 -->
+      <div class="split-2">
+        <div class="surface-card compact-card">
+          <div class="card-head">
+            <div class="head-title-inline">
+              <h3 id="vault-title">我的自训模型库</h3>
+              <span class="tag" id="machine-chip-tag">检测中...</span>
+              <button type="button" class="info-orb" id="machine-advice-orb" aria-label="本机硬件建议"
+                data-tip-title="本机硬件体检建议"
+                data-tip="正在检测本机芯片与统一内存…">?</button>
+            </div>
+            <span class="diag-bot-slot" aria-hidden="true">
+              <canvas id="assets-bot-avatar" class="bot-canvas" data-bot-type="star" data-bot-size="32"></canvas>
+            </span>
+          </div>
+          <p class="advice-text sr-only" id="machine-advice"></p>
+          <div class="pt-modality-rail" id="pt-modality-rail" role="tablist" aria-label="本地运行软件按模型类型筛选">
+            <button type="button" class="pt-mod-pill active" data-mod="auto" data-tip="根据当前训练或选中的模型自动识别类型（生图 / 视频 / 3D / 大语言 / 音频）并匹配本机已安装的桌面端软件">✦ 自动</button>
+            <button type="button" class="pt-mod-pill" data-mod="image" data-tip="生图与图像编辑本地桌面端：本地 ComfyUI 桌面端、Draw Things、Forge、InvokeAI / DiffusionBee">生图</button>
+            <button type="button" class="pt-mod-pill" data-mod="video" data-tip="视频生成本地软件：本地 ComfyUI 桌面端、Pinokio (Wan2GP) 与云端 GPU">视频</button>
+            <button type="button" class="pt-mod-pill" data-mod="3d" data-tip="3D 模型与资产本地软件：本地 ComfyUI 3D 节点、Blender 3D 与 Pinokio">3D</button>
+            <button type="button" class="pt-mod-pill" data-mod="llm" data-tip="大语言与多模态对话模型本地软件：Ollama、LM Studio、Jan AI 与 Pinokio">大语言</button>
+            <button type="button" class="pt-mod-pill" data-mod="audio" data-tip="语音合成与音乐模型本地软件：ComfyUI 音频节点、Pinokio (F5-TTS / Fish Speech / CosyVoice)">音频</button>
+          </div>
+          <div class="deploy-cards" id="deploy-cards"></div>
+          <div class="hairline compact-line"></div>
+          <div class="exports-list" id="vault-models-list"></div>
+        </div>
+
+        <div class="surface-card compact-card">
+          <div class="card-head">
+            <h3>已导出训练包</h3>
+            <span class="hint-text mono-chip" id="exports-dir-hint" data-tip="打包后的训练素材存放目录">exports/</span>
+          </div>
+          <div class="exports-list" id="exports-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 卡片展开详情弹层 -->
+  <div class="modal-backdrop" id="card-modal" hidden aria-modal="true" role="dialog">
+    <div class="modal-sheet" id="modal-sheet">
+      <div class="modal-media">
+        <img id="modal-img" alt="素材大图预览">
+      </div>
+      <div class="modal-body">
+        <div class="modal-top">
+          <div>
+            <span class="tag" id="modal-status-tag">精选保留</span>
+            <h2 id="modal-title">001.jpg</h2>
+          </div>
+          <button type="button" class="btn ghost sm" id="modal-close">Esc</button>
+        </div>
+        <div class="modal-meta" id="modal-meta"></div>
+        <p class="modal-reason" id="modal-reason"></p>
+        <div class="field">
+          <label for="modal-caption" class="micro-label">Caption</label>
+          <textarea id="modal-caption" rows="5"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="modal-toggle-status">切换状态</button>
+          <button type="button" class="btn primary" id="modal-save-caption">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 极简 Ollama / Codex 风格大模型接入弹层 -->
+  <div class="modal-backdrop" id="brain-modal" hidden aria-modal="true" role="dialog">
+    <div class="brain-sheet" id="brain-sheet">
+      <div class="brain-head">
+        <div class="brain-head-left">
+          <span class="brain-bot-slot" aria-hidden="true">
+            <canvas id="brain-bot-avatar" class="bot-canvas" data-bot-type="star" data-bot-size="42"></canvas>
+          </span>
+          <div>
+            <span class="brain-eyebrow">
+              <canvas id="orb-brain-head" class="orb-canvas" data-orb-state="connecting" data-orb-size="14" aria-hidden="true"></canvas>
+              CONNECT BRAIN
+            </span>
+            <div class="head-title-inline">
+              <h2>接入大模型或订阅 Harness</h2>
+              <button type="button" class="info-orb" aria-label="订阅接入说明"
+                data-tip-title="零额外 API 费用"
+                data-tip="支持直接复用你已购买的 Claude / ChatGPT / Gemini / Antigravity / Qwen 订阅 CLI 或本地 Ollama，无需额外购买 API；接入后随时可在顶栏切换。">?</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn ghost sm" id="brain-close">稍后</button>
+      </div>
+
+      <div class="brain-body">
+        <div class="brain-featured" id="brain-featured"></div>
+
+        <!-- 未安装时的一键安装面板 -->
+        <div class="brain-install-prompt" id="brain-install-prompt" hidden>
+          <div class="bip-top">
+            <div class="bip-icon h-svg" id="bip-icon" aria-hidden="true"></div>
+            <div class="bip-copy">
+              <strong id="bip-title">本机尚未安装 Gemini CLI，是否一键安装？</strong>
+              <p id="bip-note">将使用官方安装脚本自动安装，完成后自动扫描订阅模型并接入。</p>
+            </div>
+          </div>
+          <div class="bip-cmd-line">
+            <code id="bip-cmd">npm install -g @google/gemini-cli</code>
+            <button type="button" class="btn ghost sm" id="btn-bip-copy">复制</button>
+          </div>
+          <div class="bip-status-bar" id="bip-status-bar" hidden></div>
+          <details class="bip-log-details" id="bip-log-details" hidden>
+            <summary>安装日志</summary>
+            <pre class="bip-log" id="bip-log"></pre>
+          </details>
+          <div class="bip-actions">
+            <button type="button" class="btn primary sm" id="btn-bip-install">一键安装</button>
+            <button type="button" class="btn ghost sm" id="btn-bip-login" hidden>登录账号</button>
+            <button type="button" class="btn ghost sm" id="btn-bip-docs">官网 ↗</button>
+            <button type="button" class="btn ghost sm" id="btn-bip-cancel">取消</button>
+          </div>
+        </div>
+
+        <!-- 统一模型选择器 -->
+        <div class="brain-model-panel" id="brain-model-panel" hidden>
+          <div class="bmp-head">
+            <div>
+              <span class="bmp-k">可用模型</span>
+              <strong id="bmp-provider-name">Codex CLI</strong>
+            </div>
+            <span class="hint-text" id="bmp-hint">读取中…</span>
+          </div>
+
+          <div class="bmp-login-bar" id="bmp-login-bar" hidden>
+            <div>
+              <strong id="bmp-login-title">尚未登录订阅账号</strong>
+              <p id="bmp-login-desc" class="sr-only">点击右侧按钮弹出终端完成授权后刷新即可。</p>
+            </div>
+            <div class="bmp-login-actions">
+              <button type="button" class="btn primary sm" id="btn-bmp-login" data-tip="弹出 macOS 终端并自动打开浏览器授权页">登录向导 ↗</button>
+              <button type="button" class="btn ghost sm" id="btn-bmp-refresh" data-tip="登录完成后点击同步你的真实可用模型列表">刷新模型</button>
+            </div>
+          </div>
+
+          <div class="model-chips" id="brain-model-chips"></div>
+
+          <div class="bmp-inputs">
+            <div class="field">
+              <div class="input-action-line">
+                <input id="cfg-model-input" type="text" placeholder="选择上方检测到的真实模型，或留空沿用默认"
+                  data-tip="留空沿用当前 Harness 默认模型；输入自定义名称时将严格校验是否真实可用。">
+                <button type="button" class="btn primary sm" id="btn-apply-model">应用</button>
+              </div>
+              <p class="bmp-error" id="bmp-error" hidden></p>
+            </div>
+          </div>
+
+          <div class="bmp-extra" id="brain-cfg-ollama" hidden>
+            <div class="field">
+              <input id="cfg-ollama-url" type="text" value="http://127.0.0.1:11434" placeholder="Ollama 服务地址">
+            </div>
+          </div>
+
+          <div class="bmp-extra" id="brain-cfg-api" hidden>
+            <div class="api-grid-2">
+              <div class="field">
+                <input id="cfg-api-base" type="text" value="https://dashscope.aliyuncs.com/compatible-mode/v1" placeholder="API Base URL">
+              </div>
+              <div class="field">
+                <div class="input-action-line">
+                  <input id="cfg-api-key" type="password" placeholder="API Key (sk-...)">
+                  <button type="button" class="btn ghost sm" id="btn-fetch-api-models">探测</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bmp-extra" id="brain-cfg-custom" hidden>
+            <div class="field">
+              <input id="cfg-custom-cmd" type="text" placeholder='自定义 CLI 模板，如 openclaw ask -m "{model}" "{prompt}"'>
+            </div>
+          </div>
+        </div>
+
+        <div class="brain-section-title">更多 AGENT 与本地引擎</div>
+        <div class="brain-grid" id="brain-others"></div>
+
+        <!-- 跨设备局域网联机（Android 手机连 Windows / macOS 桌面端，或保持手机端纯独立运行） -->
+        <div class="lan-bridge-card" id="lan-bridge-card">
+          <div class="lan-bridge-head">
+            <strong id="lan-bridge-title">跨设备联机 · Android ↔ 桌面端</strong>
+            <span class="tag" id="lan-bridge-status">独立模式</span>
+          </div>
+          <p class="lan-bridge-desc" id="lan-bridge-desc">Android 手机默认独立运行；如需复用电脑端的本地 GPU 与订阅 CLI，在电脑端用 --lan 启动后将局域网地址填入下方即可直连。</p>
+          <div class="lan-bridge-row" id="lan-bridge-input-row">
+            <input id="lan-server-input" type="text" placeholder="http://192.168.1.x:8787" autocomplete="off">
+            <button type="button" class="btn secondary sm" id="btn-lan-connect">连接</button>
+            <button type="button" class="btn ghost sm" id="btn-lan-reset" hidden>切回独立</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="brain-foot">
+        <div class="brain-foot-status">
+          <canvas id="orb-brain-scan" class="orb-canvas" data-orb-state="connecting" data-orb-size="16" hidden aria-hidden="true"></canvas>
+          <span class="hint-text" id="brain-active-summary">已接入：内置引擎</span>
+        </div>
+        <div class="brain-foot-actions">
+          <button type="button" class="btn ghost sm" id="btn-refresh-harnesses" data-tip="重新并行扫描本机已安装的 CLI 与订阅模型">重新扫描</button>
+          <div class="metal-cta-wrap" id="brain-done-metal-wrap">
+            <button type="button" class="btn primary sm metal-cta-btn" id="btn-brain-done">开始使用</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 景深叠放通知栈 -->
+  <div class="toast-deck" id="toast-deck" aria-live="polite"></div>
+
+  <script src="/offline-engine.js"></script>
+  <script src="/libraries-fx.js"></script>
+  <script src="/liquid-glass.js"></script>
+  <script src="/i18n-tips.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/explore-catalog.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
