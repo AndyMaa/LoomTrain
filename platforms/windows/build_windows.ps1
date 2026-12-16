@@ -16,7 +16,9 @@ New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 New-Item -ItemType Directory -Force -Path $BuildTmp | Out-Null
 
 python -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed with exit code $LASTEXITCODE" }
 python -m pip install pillow pywebview pyinstaller
+if ($LASTEXITCODE -ne 0) { throw "pip install dependencies failed with exit code $LASTEXITCODE" }
 
 # Generate crisp Windows .ico via Pillow (no external ImageMagick dependency)
 $IconPath = Join-Path $BuildTmp "loomtrain.ico"
@@ -32,6 +34,11 @@ draw.ellipse([108, 108, 148, 148], fill=(255, 255, 255, 240))
 img.save(r'$IconPath', format='ICO', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
 "@
 python -c $IconScript
+if ($LASTEXITCODE -ne 0) { throw "Icon generation failed with exit code $LASTEXITCODE" }
+
+$StaticSrc = Join-Path $RootDir "static"
+$ServerSrc = Join-Path $RootDir "server.py"
+$EntrySrc  = Join-Path $RootDir "platforms\windows\loomtrain_windows.py"
 
 Push-Location $RootDir
 try {
@@ -42,18 +49,28 @@ try {
         --onefile `
         --name "LoomTrain-Windows-x64" `
         --icon "$IconPath" `
+        --paths "$RootDir" `
         --distpath "$DistDir" `
         --workpath "$BuildTmp\pyinstaller" `
         --specpath "$BuildTmp" `
-        --add-data "static;static" `
-        --add-data "server.py;." `
+        --add-data "$StaticSrc;static" `
+        --add-data "$ServerSrc;." `
+        --hidden-import "server" `
         --hidden-import "PIL.Image" `
         --hidden-import "PIL.ImageOps" `
         --hidden-import "PIL.ImageStat" `
         --hidden-import "webview" `
-        "platforms\windows\loomtrain_windows.py"
+        "$EntrySrc"
+    if ($LASTEXITCODE -ne 0) {
+        throw "PyInstaller build failed with exit code $LASTEXITCODE"
+    }
 } finally {
     Pop-Location
+}
+
+$ExePath = Join-Path $DistDir "LoomTrain-Windows-x64.exe"
+if (-not (Test-Path $ExePath)) {
+    throw "Expected executable not found at $ExePath"
 }
 
 # Build portable script package (works even without .exe if Python 3 is installed)

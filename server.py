@@ -19,6 +19,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -38,7 +39,8 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 SERVER_VERSION = "1.0.0-crossplatform"
 IS_ANDROID = bool(os.environ.get("ANDROID_ROOT") or os.environ.get("TERMUX_VERSION"))
-APP_DIR = Path(__file__).resolve().parent
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+APP_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) if IS_FROZEN else Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 
 
@@ -75,7 +77,7 @@ def _pick_writable_dir(preferred: Path, fallback_name: str) -> Path:
         return fb
 
 
-EXPORTS_DIR = _pick_writable_dir(APP_DIR / "exports", "exports")
+EXPORTS_DIR = _pick_writable_dir(RUNTIME_DIR / "exports" if IS_FROZEN else APP_DIR / "exports", "exports")
 UPLOAD_DIR = _pick_writable_dir(RUNTIME_DIR / "uploads", "uploads")
 TEMP_VISION_DIR = _pick_writable_dir(RUNTIME_DIR / "vision_tmp", "vision_tmp")
 ICONS_DIR = _pick_writable_dir(STATIC_DIR / "icons", "icons")
