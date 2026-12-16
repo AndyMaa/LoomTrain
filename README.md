@@ -16,7 +16,153 @@
 </h3>
 
 <p align="center">
-  <sub>简体中文 · 繁體中文 · English · Español · 日本語 · 한국어 完整内置 · 零复杂环境配置</sub>
+  <sub>内置 6 语种界面（简体中文 · 繁體中文 · English · Español · 日本語 · 한국어）· 零复杂环境配置 · 跨平台即开即用</sub>
+</p>
+
+<p align="center">
+  <a href="#lang-en">🇺🇸 English</a> ·
+  <a href="#lang-zh-tw">🇹🇼 繁體中文</a> ·
+  <a href="#lang-ja">🇯🇵 日本語</a> ·
+  <a href="#lang-ko">🇰🇷 한국어</a> ·
+  <a href="#lang-es">🇪🇸 Español</a> ·
+  <a href="#lang-fr">🇫🇷 Français</a> ·
+  <a href="#lang-ar">🇸🇦 العربية</a>
+</p>
+
+---
+
+## 🌍 Multilingual Overview · 多语言简介
+
+> 点击任意语言展开完整简介 / Click any language to expand the overview.
+
+<a id="lang-en"></a>
+<details open>
+<summary><strong>🇺🇸 English</strong> — Visual adaptive AI model training studio for macOS, Windows & Android. No brittle scripts, no extra API keys.</summary>
+
+<br/>
+
+**LoomTrain** turns AI model training (LoRA / fine-tuning for Image, Video, 3D, LLM & Audio) into an intuitive visual studio where you focus on creative taste and decisions while the engine handles the heavy lifting:
+
+- **00 Direction Explorer**: Don't have a dataset yet? Describe your aesthetic goal and let AI collect watermark-free reference images, write captions & trigger words, and package a `.zip` dataset automatically.
+- **01 Smart Dataset Cleaning**: Reuse your existing local CLI subscriptions (**Antigravity / Claude Code / Codex / Gemini CLI / Qwen Code**) or local **Ollama / LM Studio** with zero extra API cost to deduplicate, filter, and tag images.
+- **02–04 Hugging Face Hub & Adaptive Step-by-Step Training**: Search any open-source base model (**FLUX, SDXL, SD 3.5, Qwen-Image, Wan, Hunyuan3D**), launch on **ModelScope / Colab / Kaggle / AutoDL / RunPod / SSH**, and train step-by-step with real-time error diagnosis and one-click OOM/dependency recovery.
+- **05 Post-Training Delivery Dock**: Pick the sweet-spot checkpoint, archive weights, get reminded to shut down cloud GPUs to stop billing, and auto-detect **10 local clients** (**ComfyUI Desktop, Draw Things, Forge, Ollama, LM Studio, Blender**, etc.) for one-click launch.
+- **Cross-Platform**: Native **macOS** (`.dmg` Swift WKWebView), **Windows 10/11** (`.exe` WebView2), and **Android** (`.apk` / PWA / Termux + LAN sync).
+
+</details>
+
+<a id="lang-zh-tw"></a>
+<details>
+<summary><strong>🇹🇼 繁體中文</strong> — 跨平台視覺化自適應 AI 模型訓練台，免折騰環境與腳本，從找素材到一鍵出圖全流程閉環。</summary>
+
+<br/>
+
+**LoomTrain** 專為設計師、插畫師與獨立開發者打造，把繁瑣的 AI 模型訓練（生圖 / 影片 / 3D / 大語言 / 音訊）收斂為 6 步可視化操作：
+
+- **00 方向探索**：沒有素材也能開工，對話式自動蒐集無浮水印參考圖、生成觸發詞並打包 `.zip` 訓練集。
+- **01 智慧清洗**：直接複用本機已登入的訂閱 CLI（Antigravity / Claude Code / Codex / Gemini CLI）或 Ollama / LM Studio，免額外 API 費用完成去重、篩圖與英文打標。
+- **02–04 基座檢索與步進自適應訓練**：直連 Hugging Face 挑選 FLUX / SDXL / SD 3.5 / Qwen-Image 等基座，對接魔搭、Colab、Kaggle、AutoDL、RunPod 與 SSH，依據真實終端回傳動態決策，遇 `CUDA OOM` 等報錯當場提供自癒修復方案。
+- **05 訓後交付塢**：協助挑選最佳步數、歸檔權重並提醒關停雲端顯卡省費，自動偵測本機 ComfyUI 桌面端、Draw Things、Ollama、Blender 等 10 款軟體一鍵載入。
+- **全平台支援**：原生提供 **macOS**（`.dmg`）、**Windows**（`.exe`）與 **Android**（`.apk` / PWA / Termux 局域網連線）。
+
+</details>
+
+<a id="lang-ja"></a>
+<details>
+<summary><strong>🇯🇵 日本語</strong> — macOS・Windows・Android 対応のビジュアル AI モデル学習スタジオ。スクリプト不要で素材収集から本番導入まで完結。</summary>
+
+<br/>
+
+**LoomTrain** は、複雑なコマンドや学習スクリプトを裏側に隠し、画面を見ながら直感的に自分だけの AI モデル（画像・動画・3D・LLM・音声）を学習できるクロスプラットフォーム・スタジオです：
+
+- **00 方向探索・素材収集**：素材がなくてもチャット感覚で方向性を決め、透かしなしの参考画像を収集してキャプション・トリガーワード付き `.zip` を自動作成。
+- **01 スマートクレンジング**：手元のサブスク CLI（Antigravity / Claude Code / Codex / Gemini CLI）やローカル **Ollama / LM Studio** をそのまま活用し、追加 API 課金なしで重複除外・品質選別・タグ付けを実行。
+- **02–04 モデル選定＆適応型ステップ学習**：Hugging Face から **FLUX / SDXL / SD 3.5 / Qwen-Image** などを検索し、Colab・Kaggle・RunPod・AutoDL・SSH で実行。各ステップの実測出力に応じて次の手順を動的判断し、VRAM 不足などのエラーもその場で修復案を提示。
+- **05 学習後デリバリー**：最適ステップの選定、クラウド GPU 停止リマインド、さらに **ComfyUI / Draw Things / Ollama / LM Studio / Blender** など 10 種のローカルアプリを自動検出してワンクリック導入。
+
+</details>
+
+<a id="lang-ko"></a>
+<details>
+<summary><strong>🇰🇷 한국어</strong> — macOS·Windows·Android용 시각적 적응형 AI 모델 학습 스튜디오. 복잡한 스크립트 없이 클릭만으로 나만의 모델 완성.</summary>
+
+<br/>
+
+**LoomTrain**은 디자이너·크리에이터·개발자를 위한 올인원 시각화 AI 모델 학습 스튜디오로, 이미지·비디오·3D·LLM·오디오 모델 학습 전 과정을 6단계로 단순화합니다:
+
+- **00 방향 탐색 및 데이터셋 수집**: 자료가 없어도 대화만으로 워터마크 없는 레퍼런스 이미지를 수집하고 트리거 워드·캡션이 포함된 `.zip` 패키지를 자동 생성합니다.
+- **01 스마트 정제**: 이미 사용 중인 로컬 CLI 구독(Antigravity / Claude Code / Codex / Gemini CLI) 또는 **Ollama / LM Studio**를 연동해 추가 API 비용 없이 중복 제거와 태깅을 완료합니다.
+- **02–04 베이스 모델 검색 & 단계별 적응형 학습**: Hugging Face에서 **FLUX, SDXL, SD 3.5, Qwen-Image** 등을 바로 검색하고 Colab, Kaggle, RunPod, AutoDL, SSH와 연동합니다. 실제 터미널 결과를 보고 다음 단계를 동적으로 결정하며 오류 발생 시 즉시 복구 방안을 제시합니다.
+- **05 학습 후 원클릭 배포**: 최적 체크포인트 선택, 클라우드 GPU 종료 알림(과금 방지), **ComfyUI / Draw Things / Ollama / LM Studio / Blender** 등 10종 로컬 앱 자동 감지 및 원클릭 연동을 지원합니다.
+
+</details>
+
+<a id="lang-es"></a>
+<details>
+<summary><strong>🇪🇸 Español</strong> — Estudio visual y adaptativo de entrenamiento de modelos IA para macOS, Windows y Android, sin pelearte con scripts ni entornos.</summary>
+
+<br/>
+
+**LoomTrain** convierte el entrenamiento de modelos de IA (LoRA / fine-tuning para imagen, video, 3D, LLM y audio) en un flujo visual guiado en 6 pasos:
+
+- **00 Exploración y recopilación**: Sin imágenes todavía? Conversa con la IA para reunir referencias sin marcas de agua, generar *trigger words* y empaquetar tu dataset `.zip`.
+- **01 Limpieza inteligente**: Reutiliza tus suscripciones CLI locales (Antigravity / Claude Code / Codex / Gemini CLI) o **Ollama / LM Studio** sin pagar APIs extra para deduplicar, filtrar y etiquetar.
+- **02–04 Modelos de Hugging Face y entrenamiento adaptativo**: Explora **FLUX, SDXL, SD 3.5, Qwen-Image** y más; conéctate a Colab, Kaggle, RunPod, AutoDL o SSH con diagnóstico automático ante errores `CUDA OOM` o conflictos de dependencias.
+- **05 Entrega post-entrenamiento**: Selecciona el mejor checkpoint, recuerda apagar tu GPU en la nube para ahorrar costos y detecta automáticamente **10 clientes locales** (**ComfyUI, Draw Things, Ollama, LM Studio, Blender**, etc.) para empezar a generar al instante.
+
+</details>
+
+<a id="lang-fr"></a>
+<details>
+<summary><strong>🇫🇷 Français</strong> — Studio visuel et adaptatif d'entraînement de modèles IA pour macOS, Windows et Android, sans configuration complexe.</summary>
+
+<br/>
+
+**LoomTrain** transforme l'entraînement de modèles IA (image, vidéo, 3D, LLM et audio) en une expérience visuelle fluide de bout en bout, sans scripts fragiles ni lignes de commande interminables :
+
+- **00 Exploration & collecte** : Décrivez votre style pour collecter automatiquement des images de référence propres, générer les *captions* et empaqueter votre dataset `.zip`.
+- **01 Nettoyage intelligent** : Réutilisez vos abonnements CLI locaux (Antigravity / Claude Code / Codex / Gemini CLI) ou **Ollama / LM Studio** sans frais d'API supplémentaires pour dédupliquer et trier vos visuels.
+- **02–04 Hub Hugging Face & entraînement adaptatif** : Sélectionnez **FLUX, SDXL, SD 3.5, Qwen-Image** et entraînez sur Colab, Kaggle, RunPod, AutoDL ou SSH avec décision dynamique étape par étape et réparation guidée en cas d'erreur.
+- **05 Livraison clé en main** : Archivez le meilleur checkpoint, coupez vos GPU cloud pour éviter les frais inutiles et détectez automatiquement **10 clients locaux** (**ComfyUI, Draw Things, Ollama, LM Studio, Blender**, etc.).
+
+</details>
+
+<a id="lang-ar"></a>
+<details>
+<summary><strong>🇸🇦 العربية</strong> — استوديو مرئي ومتكيف لتدريب نماذج الذكاء الاصطناعي على macOS وWindows وAndroid دون تعقيد السكربتات أو إعداد البيئة.</summary>
+
+<br/>
+
+<div dir="rtl" align="right">
+
+يحوّل **LoomTrain** عملية تدريب نماذج الذكاء الاصطناعي (الصور، الفيديو، النماذج ثلاثية الأبعاد، النماذج اللغوية، والصوت) إلى تجربة مرئية سلسة من 6 خطوات؛ أنت تتخذ القرارات الإبداعية، ويتولى المحرك كل التعقيد التقني خلف الكواليس:
+
+- **00 استكشاف الاتجاه وجمع البيانات**: لا تملك صوراً بعد؟ صف الأسلوب المطلوب ليقوم الذكاء الاصطناعي بجمع صور مرجعية نظيفة بلا علامات مائية، وكتابة الوصف وكلمات التفعيل، وتجهيز ملف `.zip` تلقائياً.
+- **01 التنظيف الذكي للبيانات**: استثمر اشتراكات أدوات CLI المثبتة لديك محلياً (**Antigravity / Claude Code / Codex / Gemini CLI**) أو **Ollama / LM Studio** بدون تكاليف API إضافية لإزالة التكرار وتصفية الصور وتوليد التسميات.
+- **02–04 مكتبة Hugging Face والتدريب التكيفي خطوة بخطوة**: ابحث مباشرة في نماذج **FLUX وSDXL وSD 3.5 وQwen-Image** وغيرها، وشغّل التدريب عبر **Colab وKaggle وRunPod وAutoDL وModelScope وSSH** مع تشخيص فوري للأخطاء (مثل نفاد ذاكرة البطاقة `CUDA OOM`) واقتراح حلول إصلاح بنقرة واحدة.
+- **05 منصة التسليم والتشغيل بعد التدريب**: اختر أفضل نقطة حفظ، وأرشف نموذجك مع تنبيه لإيقاف الخادم السحابي لتوفير التكاليف، مع اكتشاف تلقائي لـ **10 تطبيقات محلية** مثل **ComfyUI وDraw Things وOllama وLM Studio وBlender** للتشغيل الفوري.
+- **متعدد المنصات**: تطبيقات أصلية لـ **macOS** (`.dmg`) و**Windows 10/11** (`.exe`) و**Android** (`.apk` / PWA / Termux مع المزامنة عبر الشبكة المحلية).
+
+</div>
+
+</details>
+
+---
+
+## 运行时界面一览 · Runtime Screenshots
+
+<p align="center">
+  <img src="assets/screenshot-models.png" alt="LoomTrain — 02 基座选择：直连 Hugging Face 检索 FLUX / SDXL / SD 3.5 / DiT 等开源基座" width="100%" />
+  <br/>
+  <sub><strong>02 基座选择 · Base Model Hub</strong> — 直连 Hugging Face 检索 FLUX / SDXL / SD 3.5 / Qwen-Image / DiT 等开源基座，支持自动源 / HF 镜像 / 魔搭源一键切换</sub>
+</p>
+
+<br/>
+
+<p align="center">
+  <img src="assets/screenshot-assets.png" alt="LoomTrain — 05 模型资产：训后 4 步交付坞、云端 GPU 停机省费提醒与本机客户端自动检测" width="100%" />
+  <br/>
+  <sub><strong>05 模型资产 · Post-Training Delivery Dock</strong> — 选定甜点步数、本地归档、云端停机省费提醒，并自动探测本机 ComfyUI 桌面端 / Draw Things / DiffusionBee 等本地客户端一键出图</sub>
 </p>
 
 ---
